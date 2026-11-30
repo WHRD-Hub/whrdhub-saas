@@ -4,6 +4,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/current-user";
 import { JoinButton } from "@/components/network/join-button";
+import { getMessages } from "@/lib/i18n/server";
+import { libraryMessages } from "@/lib/i18n/messages/library";
 import { NetworkAvatar } from "@/components/feed/network-avatar";
 
 export const metadata = {
@@ -12,6 +14,7 @@ export const metadata = {
 };
 
 export default async function OrganizationsPage() {
+  const { organizations: m } = await getMessages(libraryMessages);
   const supabase = await createClient();
   const { data: orgs } = await supabase
     .from("organizations")
@@ -51,18 +54,17 @@ export default async function OrganizationsPage() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
         <header className="mb-8">
           <p className="text-xs font-bold uppercase tracking-wider text-cyan-700 flex items-center gap-1.5">
-            <Building2 className="w-4 h-4" /> Networks
+            <Building2 className="w-4 h-4" /> {m.eyebrow}
           </p>
-          <h1 className="mt-2 text-3xl font-black text-ink">Organisations across the movement</h1>
+          <h1 className="mt-2 text-3xl font-black text-ink">{m.title}</h1>
           <p className="mt-2 text-muted max-w-2xl">
-            Community based organisations that make up the county networks. Each one is verified by the
-            Hub before it appears here.
+            {m.intro}
           </p>
         </header>
 
         {list.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center text-muted">
-            No organisations have been verified yet.
+            {m.empty}
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -74,11 +76,11 @@ export default async function OrganizationsPage() {
                     logoUrl={(o.logo_url as string) ?? null}
                     size={40}
                   />
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" aria-label="Verified" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-500" aria-label={m.verified} />
                 </div>
                 <h2 className="mt-3 font-bold text-ink">{o.name}</h2>
                 <p className="text-xs text-muted mt-0.5 flex items-center gap-1">
-                  <MapPin className="w-3 h-3" /> {county(o.county_networks) ?? "Kenya"} · {counts.get(o.id) ?? 0} member(s)
+                  <MapPin className="w-3 h-3" /> {county(o.county_networks) ?? "Kenya"} · {m.members(counts.get(o.id) ?? 0)}
                 </p>
                 {o.description && <p className="mt-2 text-sm text-muted line-clamp-3">{o.description}</p>}
                 <div className="mt-4 flex items-center">

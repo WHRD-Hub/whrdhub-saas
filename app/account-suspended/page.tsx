@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
+import { getMessages } from "@/lib/i18n/server";
+import { pagesMessages } from "@/lib/i18n/messages/pages";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Account suspended — WHRD Hub" };
@@ -12,6 +14,7 @@ export const metadata = { title: "Account suspended — WHRD Hub" };
  * them. Being barred from the community is not a reason to be barred from help.
  */
 export default async function AccountSuspendedPage() {
+  const { suspended: m } = await getMessages(pagesMessages);
   const supabase = await createClient();
   const {
     data: { user },
@@ -33,21 +36,19 @@ export default async function AccountSuspendedPage() {
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-600">
           <ShieldAlert className="h-7 w-7" />
         </span>
-        <h1 className="mt-4 text-xl font-black text-ink">Your account is suspended</h1>
+        <h1 className="mt-4 text-xl font-black text-ink">{m.title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          The Hub has paused your access to the community. You cannot post, comment or
-          support other members while this is in place.
+          {m.text}
         </p>
 
         {reason && (
-          <p className="mt-4 rounded-xl border border-line bg-paper p-3 text-left text-sm text-ink">
+          <p className="mt-4 rounded-xl border border-line bg-paper p-3 text-start text-sm text-ink">
             {reason}
           </p>
         )}
 
         <p className="mt-4 text-sm leading-relaxed text-muted">
-          If you need help or are in danger, reporting is still open to you. Being
-          suspended from the community does not close that door.
+          {m.help}
         </p>
 
         <div className="mt-6 flex flex-col gap-2">
@@ -55,19 +56,19 @@ export default async function AccountSuspendedPage() {
             href="/report"
             className="inline-flex h-11 items-center justify-center rounded-xl bg-magenta px-5 text-sm font-bold text-white hover:brightness-95"
           >
-            Report abuse
+            {m.report}
           </Link>
           <Link
             href="/contact"
             className="inline-flex h-11 items-center justify-center rounded-xl bg-purple px-5 text-sm font-bold text-white hover:bg-purple-600"
           >
-            Appeal to the Hub
+            {m.appeal}
           </Link>
           <Link
             href="/"
             className="inline-flex h-11 items-center justify-center rounded-xl border border-line px-5 text-sm font-bold text-ink hover:bg-purple-050"
           >
-            Back to the website
+            {m.back}
           </Link>
         </div>
       </div>

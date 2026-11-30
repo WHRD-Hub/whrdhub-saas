@@ -34,10 +34,10 @@ export const RESOURCE_KINDS = [
 ] as const;
 
 /** "March 2025" — a short, readable date for a document. */
-export function resourceDate(item: ResourceItem): string | null {
+export function resourceDate(item: ResourceItem, locale = "en-KE"): string | null {
   if (item.edition_label) return item.edition_label;
   if (!item.published_on) return null;
   const d = new Date(item.published_on);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-KE", { month: "long", year: "numeric" });
+  return d.toLocaleDateString(locale, { month: "long", year: "numeric" });
 }

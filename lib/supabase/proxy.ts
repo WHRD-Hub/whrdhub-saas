@@ -26,7 +26,7 @@ const PUBLIC_PATHS = [
   "/api/ussd", "/api/meta", "/api/chat", "/api/cron", "/share-target",
   // Monitoring: the public health check for outside uptime monitors, and the browser's
   // reports of blocked scripts (both check what they need themselves).
-  "/api/health", "/api/logs/csp",
+  "/api/health", "/api/logs/csp", "/api/logs/client",
   // Stored files. These objects are public by definition -- putting a session
   // check in front of them would hide published documents from the public they
   // were published for.

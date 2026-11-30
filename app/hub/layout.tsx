@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getReportingAccess } from "@/lib/reporting-access";
 import { DashboardShell, type NavItem } from "@/components/dashboard/dashboard-shell";
+import { EDITABLE_PAGES } from "@/lib/editable-pages";
 import { ChatFab } from "@/components/reporting/chat-fab";
 
 /** A server-rendered layout: "now" is the moment of the request. */
@@ -93,7 +94,9 @@ export default async function HubLayout({ children }: { children: React.ReactNod
     { label: "Resources", href: "/hub/resources", icon: "resources", area: "Community", section: "Manage" },
     { label: "Femtorship", href: "/hub/femtorship", icon: "femtorship", area: "Community", section: "Manage" },
     // Opens the public site with edit mode on (super administrators only; see app/edit-site/route.ts).
-    ...(user.profile?.is_hub_admin ? ([{ label: "Edit website", href: "/edit-site", icon: "website", area: "Community", section: "Manage" }] as NavItem[]) : []),
+    ...(user.profile?.is_hub_admin
+      ? ([{ label: "Edit website", href: "/edit-site", icon: "website", area: "Community", section: "Manage", children: EDITABLE_PAGES.map((p) => ({ label: p.label, hint: p.hint, href: `/edit-site?next=${encodeURIComponent(p.path)}` })) }] as NavItem[])
+      : []),
     ...(user.profile?.is_hub_admin ? ([{ label: "Platform logs", shortLabel: "Logs", href: "/hub/logs", icon: "logs", badge: openCritical || undefined, area: "Community", section: "Manage" }] as NavItem[]) : []),
     { label: "Mentors", href: "/hub/mentors", icon: "members", badge: mentorsWaiting || undefined, area: "Community", section: "Manage" },
 

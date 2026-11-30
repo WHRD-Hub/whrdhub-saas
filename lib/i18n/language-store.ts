@@ -18,21 +18,31 @@ export const COOKIE_KEY = "whrd-lang";
 const listeners = new Set<() => void>();
 let cached: Language | null = null;
 
+/** The language cookie, which the server renders with too (lib/i18n/server.ts). */
+export function cookieLanguage(): Language | null {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_KEY}=([a-z]{2})`));
+  return m && SUPPORTED.includes(m[1] as Language) ? (m[1] as Language) : null;
+}
+
+/** The browser's own language, for a first visit with no choice made yet. */
+export function browserLanguage(): Language {
+  const browser = (typeof navigator !== "undefined" && navigator.language?.toLowerCase()) || "en";
+  return (SUPPORTED.find((l) => browser.startsWith(l)) ?? "en") as Language;
+}
+
 function detect(): Language {
   if (typeof window === "undefined") return "en";
+  // The cookie first: it is what the server rendered this page in, so the two agree.
+  const fromCookie = cookieLanguage();
+  if (fromCookie) return fromCookie;
   try {
     const saved = localStorage.getItem(LS_KEY) as Language | null;
     if (saved && SUPPORTED.includes(saved)) return saved;
   } catch {
     /* private mode */
   }
-  const browser = navigator.language?.toLowerCase() ?? "en";
-  if (browser.startsWith("sw")) return "sw";
-  if (browser.startsWith("fr")) return "fr";
-  if (browser.startsWith("pt")) return "pt";
-  if (browser.startsWith("de")) return "de";
-  if (browser.startsWith("ar")) return "ar";
-  return "en";
+  return browserLanguage();
 }
 
 export function subscribe(listener: () => void): () => void {

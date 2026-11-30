@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { recomputeAllMatches } from "@/app/actions/mentorship";
+import { getMessages } from "@/lib/i18n/server";
+import { onboardingMessages } from "@/lib/i18n/messages/onboarding";
 
 function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "org";
@@ -38,8 +40,9 @@ export async function completeOnboarding(input: OnboardingInput) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You need to be signed in." };
-  if (!input.terms_accepted) return { error: "Please accept the terms to continue." };
+  const t = (await getMessages(onboardingMessages)).errors;
+  if (!user) return { error: t.signIn };
+  if (!input.terms_accepted) return { error: t.acceptTerms };
 
   // All writes go through the service-role client. The user is already verified
   // above; using admin here guarantees the writes persist regardless of the RLS

@@ -9,6 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { COUNTIES, countyBySlug } from "@/lib/counties";
 import { pageMeta } from "@/lib/seo";
 import { hubFile } from "@/lib/file-url";
+import { getMessages } from "@/lib/i18n/server";
+import { countyMessages } from "@/lib/i18n/messages/county";
+import { EditableText } from "@/components/site-edit/editable-text";
 import { timeAgo } from "@/lib/utils";
 
 export function generateStaticParams() {
@@ -32,6 +35,7 @@ export default async function CountyPage({
 }) {
   const { slug } = await params;
   const county = countyBySlug(slug);
+  const m = await getMessages(countyMessages);
   if (!county) notFound();
 
   // Live counts, best-effort. Never let a DB hiccup 404 the page.
@@ -76,22 +80,22 @@ export default async function CountyPage({
         <div className="absolute inset-0 bg-gradient-to-r from-[#3a2357]/95 via-[#3a2357]/80 to-[#3a2357]/40" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 lg:py-24 text-white">
           <p className="text-xs font-bold uppercase tracking-wider text-white/90 flex items-center gap-1.5">
-            <MapPin className="w-4 h-4" /> County network
+            <MapPin className="w-4 h-4" /> {m.countyNetwork}
           </p>
           <h1 className="mt-2 text-4xl lg:text-6xl font-black">{county.name}</h1>
-          <p className="mt-4 text-lg text-white/90 max-w-2xl leading-relaxed">{county.blurb}</p>
+          <p className="mt-4 text-lg text-white/90 max-w-2xl leading-relaxed">{m.blurb[county.slug] ?? county.blurb}</p>
           <div className="mt-7 flex flex-wrap gap-8">
             <div>
               <p className="text-3xl font-black">{orgs.length}</p>
-              <p className="text-sm text-white/80">organisations</p>
+              <p className="text-sm text-white/80">{m.organisations}</p>
             </div>
             <div>
               <p className="text-3xl font-black">{memberCount}</p>
-              <p className="text-sm text-white/80">members</p>
+              <p className="text-sm text-white/80">{m.members}</p>
             </div>
           </div>
           <Link href="/signup" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white text-[#3a2357] px-6 py-3.5 text-sm font-bold hover:bg-white/90">
-            Join {county.name} <ArrowRight className="w-4 h-4" />
+            {m.join(county.name)} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>
@@ -103,10 +107,10 @@ export default async function CountyPage({
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-purple-700">Local network</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-purple-700">{m.localNetwork}</p>
             <h2 className="mt-1 text-xl font-black text-ink">{county.network}</h2>
-            {county.founded && <p className="text-xs text-muted mt-0.5">{county.founded}</p>}
-            <p className="mt-3 text-ink/80 leading-relaxed">{county.description}</p>
+            {county.founded && <p className="text-xs text-muted mt-0.5">{county.founded === "Formed in 2019" ? m.founded2019 : county.founded}</p>}
+            <EditableText as="p" id={`counties.${county.slug}.description`} multiline className="mt-3 text-ink/80 leading-relaxed">{county.description}</EditableText>
           </div>
         </div>
 
@@ -117,16 +121,14 @@ export default async function CountyPage({
 
         {/* Organisations */}
         <h2 className="mt-12 text-2xl font-black text-ink flex items-center gap-2">
-          <Building2 className="w-6 h-6 text-purple" /> Organisations in {county.name}
+          <Building2 className="w-6 h-6 text-purple" /> {m.orgsIn(county.name)}
         </h2>
         {orgs.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
             <Users className="w-8 h-8 text-purple mx-auto" />
-            <p className="mt-3 font-semibold text-ink">This network is growing.</p>
-            <p className="text-sm text-muted mt-1">Register your organisation to be listed here.</p>
-            <Link href="/signup" className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-purple text-white px-5 py-2.5 text-sm font-bold hover:bg-purple-600">
-              Join {county.name}
-            </Link>
+            <p className="mt-3 font-semibold text-ink">{m.growing}</p>
+            <p className="text-sm text-muted mt-1">{m.register}</p>
+            <Link href="/signup" className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-purple text-white px-5 py-2.5 text-sm font-bold hover:bg-purple-600">{m.join(county.name)}</Link>
           </div>
         ) : (
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -146,7 +148,7 @@ export default async function CountyPage({
         </Suspense>
 
         {/* Other counties */}
-        <h2 className="mt-14 text-lg font-black text-ink">Explore other county networks</h2>
+        <h2 className="mt-14 text-lg font-black text-ink">{m.explore}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {others.map((c) => (
             <Link key={c.slug} href={`/counties/${c.slug}`} className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-purple-050 hover:text-purple-700 transition-colors">
@@ -177,6 +179,7 @@ export default async function CountyPage({
  * than an empty shelf.
  */
 async function CountyContent({ slug, name }: { slug: string; name: string }) {
+  const m = await getMessages(countyMessages);
   let items: {
     kind: "post" | "blog";
     id: string;
@@ -223,7 +226,7 @@ async function CountyContent({ slug, name }: { slug: string; name: string }) {
         kind: "blog" as const,
         id: b.id as string,
         href: `/blog/${b.slug as string}`,
-        title: (b.title as string) || "Untitled story",
+        title: (b.title as string) || m.untitled,
         image: (b.cover_image_url as string) ?? null,
         org: one(b.organizations as { name: string } | { name: string }[] | null)?.name ?? null,
         at: (b.published_at as string) ?? (b.created_at as string),
@@ -232,7 +235,7 @@ async function CountyContent({ slug, name }: { slug: string; name: string }) {
         kind: "post" as const,
         id: p.id as string,
         href: `/feed#${p.id as string}`,
-        title: ((p.body as string) ?? "").slice(0, 120) || "Update",
+        title: ((p.body as string) ?? "").slice(0, 120) || m.update,
         image: ((p.image_urls as string[]) ?? [])[0] ?? null,
         org: one(p.organizations as { name: string } | { name: string }[] | null)?.name ?? null,
         at: (p.published_at as string) ?? (p.created_at as string),
@@ -249,9 +252,9 @@ async function CountyContent({ slug, name }: { slug: string; name: string }) {
   return (
     <section className="mt-14">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-lg font-black text-ink">From the {name} network</h2>
+        <h2 className="text-lg font-black text-ink">{m.fromNetwork(name)}</h2>
         <Link href="/feed" className="text-sm font-bold text-purple hover:text-purple-700">
-          See the whole feed →
+          {m.seeFeed}
         </Link>
       </div>
 
@@ -276,7 +279,7 @@ async function CountyContent({ slug, name }: { slug: string; name: string }) {
             )}
             <div className="p-4">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                {it.kind === "blog" ? "Story" : "Update"}
+                {it.kind === "blog" ? m.story : m.update}
                 {it.org ? ` · ${it.org}` : ""}
               </p>
               <p className="mt-1.5 line-clamp-3 text-sm font-semibold leading-snug text-ink">

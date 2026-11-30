@@ -58,6 +58,8 @@ export function DashboardShell({
   const [userMenu, setUserMenu] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Which dropdown item is open (keyed by its href), e.g. "Edit website".
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   const isActive = (href: string) =>
     pathname === href ||
@@ -86,6 +88,40 @@ export function DashboardShell({
   const renderItem = (item: NavItem) => {
     const Icon = ICONS[item.icon];
     const active = isActive(item.href);
+    if (item.children?.length && !collapsed) {
+      const expanded = openMenu === item.href;
+      return (
+        <div key={item.href}>
+          <button
+            type="button"
+            onClick={() => setOpenMenu(expanded ? null : item.href)}
+            aria-expanded={expanded}
+            className="group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-[13.5px] font-medium text-ink/65 transition-colors hover:bg-paper hover:text-ink"
+          >
+            <Icon className="h-[18px] w-[18px] shrink-0" />
+            <span className="truncate">{item.label}</span>
+            <ChevronDown className={cn("ms-auto h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} />
+          </button>
+          {expanded && (
+            <div className="ms-6 mt-0.5 space-y-0.5 border-s border-line ps-2" role="menu" aria-label={item.label}>
+              {item.children.map((c) => (
+                <Link
+                  key={c.href}
+                  href={c.href}
+                  role="menuitem"
+                  prefetch={false}
+                  onClick={() => { setOpenMenu(null); setMobileOpen(false); }}
+                  className="block rounded-lg px-2.5 py-1.5 text-[13px] text-ink/70 hover:bg-paper hover:text-ink"
+                >
+                  {c.label}
+                  {c.hint && <span className="block text-[11px] text-muted">{c.hint}</span>}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
     return (
       <Link
         key={item.href}

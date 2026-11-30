@@ -7,9 +7,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import { FEMTORSHIP_QUESTIONS, FOCUS_AREAS, FEMTOR_QUALITIES } from "@/lib/data";
+import { FOCUS_AREAS, FEMTOR_QUALITIES } from "@/lib/data";
 import { completeOnboarding } from "@/app/actions/onboarding";
 import { PickWithOther } from "@/components/femtorship/pick-fields";
+import { useMessages } from "@/lib/i18n/messages";
+import { onboardingMessages } from "@/lib/i18n/messages/onboarding";
+import { femtorshipMessages } from "@/lib/i18n/messages/femtorship";
 import { MentorDocuments } from "@/components/mentorship/mentor-documents";
 
 interface County { id: string; name: string; is_active: boolean }
@@ -19,10 +22,12 @@ function MultiPills({
   options,
   value,
   onChange,
+  labelFor,
 }: {
   options: string[];
   value: string[];
   onChange: (v: string[]) => void;
+  labelFor?: (o: string) => string;
 }) {
   const toggle = (o: string) =>
     onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o]);
@@ -40,7 +45,7 @@ function MultiPills({
               on ? "bg-purple text-white border-purple" : "bg-surface border-line text-ink hover:bg-purple-050",
             )}
           >
-            {on && <Check className="w-3.5 h-3.5" />} {o}
+            {on && <Check className="w-3.5 h-3.5" />} {labelFor ? labelFor(o) : o}
           </button>
         );
       })}
@@ -49,11 +54,12 @@ function MultiPills({
 }
 
 function YesNo({ value, onChange }: { value?: boolean; onChange: (v: boolean) => void }) {
+  const f = useMessages(femtorshipMessages);
   return (
     <div className="flex gap-2">
       {[
-        { l: "Yes", v: true },
-        { l: "No", v: false },
+        { l: f.yes, v: true },
+        { l: f.no, v: false },
       ].map((o) => (
         <button
           key={o.l}
@@ -71,7 +77,6 @@ function YesNo({ value, onChange }: { value?: boolean; onChange: (v: boolean) =>
   );
 }
 
-const STEPS = ["Terms", "You", "Your chapter", "Femtorship"];
 
 export function OnboardingWizard({
   defaultName,
@@ -83,6 +88,10 @@ export function OnboardingWizard({
   organizations: Org[];
 }) {
   const router = useRouter();
+  const m = useMessages(onboardingMessages);
+  const fm = useMessages(femtorshipMessages);
+  const Q = fm.questions;
+  const STEPS = m.steps;
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -192,19 +201,19 @@ export function OnboardingWizard({
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl font-black text-ink flex items-center gap-2">
-                  <ScrollText className="w-5 h-5 text-purple" /> Welcome to the Hub
+                  <ScrollText className="w-5 h-5 text-purple" /> {m.terms.title}
                 </h1>
                 <p className="text-sm text-muted mt-1">
-                  Before you begin, please review and accept our terms. You only do this once for the Hub.
+                  {m.terms.intro}
                 </p>
               </div>
               <div className="rounded-2xl border border-line bg-paper p-5 text-sm text-ink/80 leading-relaxed space-y-3 max-h-64 overflow-y-auto feed-scroll">
-                <p className="font-semibold text-ink">A safe, respectful space</p>
-                <p>The Hub is a community for women human rights defenders. By joining, you agree to treat other members with respect, to keep shared information within the community private, and to use the platform in good faith.</p>
-                <p>Content you post is reviewed by the Hub before it is published. The Hub may edit or decline content that puts anyone at risk. You keep ownership of what you share.</p>
-                <p>Your data is handled with care. Femtorship answers are used only to suggest matches, and your identity stays private until you choose to connect. You can read the full policies any time.</p>
+                <p className="font-semibold text-ink">{m.terms.safe}</p>
+                <p>{m.terms.p1}</p>
+                <p>{m.terms.p2}</p>
+                <p>{m.terms.p3}</p>
                 <p className="text-xs text-muted">
-                  See the full <Link href="https://whrdhub.org" target="_blank" className="text-purple underline">terms and privacy policy</Link>.
+                  {m.terms.seeFull} <Link href="/terms-of-use" target="_blank" className="text-purple underline">{m.terms.termsLink}</Link>.
                 </p>
               </div>
               <label className="flex items-start gap-3 cursor-pointer">
@@ -215,7 +224,7 @@ export function OnboardingWizard({
                   className="mt-0.5 w-5 h-5 rounded border-line text-purple focus:ring-purple/30"
                 />
                 <span className="text-sm text-ink">
-                  I have read and agree to the Hub&apos;s terms of use, code of conduct, and privacy policy.
+                  {m.terms.agree}
                 </span>
               </label>
             </div>
@@ -226,32 +235,32 @@ export function OnboardingWizard({
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl font-black text-ink flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-purple" /> Tell us who you are
+                  <MapPin className="w-5 h-5 text-purple" /> {m.you.title}
                 </h1>
-                <p className="text-sm text-muted mt-1">This helps your network find and support you.</p>
+                <p className="text-sm text-muted mt-1">{m.you.intro}</p>
               </div>
               <div>
-                <Label>Full name</Label>
-                <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" />
+                <Label>{m.you.fullName}</Label>
+                <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={m.you.namePlaceholder} />
               </div>
               <div>
-                <Label>Your role or profession <span className="text-muted font-normal">(optional)</span></Label>
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lawyer, Advocate, Community organiser" />
+                <Label>{m.you.role} <span className="text-muted font-normal">{m.optional}</span></Label>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={m.you.rolePlaceholder} />
               </div>
               <div>
-                <Label>Your county <span className="text-muted font-normal">(optional)</span></Label>
+                <Label>{m.you.county} <span className="text-muted font-normal">{m.optional}</span></Label>
                 <select
                   value={countyId}
                   onChange={(e) => setCountyId(e.target.value)}
                   className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple/30"
                 >
-                  <option value="">Not now</option>
-                  <optgroup label="Live on the Hub">
+                  <option value="">{m.you.notNow}</option>
+                  <optgroup label={m.you.live}>
                     {counties.filter((c) => c.is_active).map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </optgroup>
-                  <optgroup label="Other counties">
+                  <optgroup label={m.you.other}>
                     {counties.filter((c) => !c.is_active).map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
@@ -266,12 +275,10 @@ export function OnboardingWizard({
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl font-black text-ink flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-purple" /> Your chapter
+                  <Building2 className="w-5 h-5 text-purple" /> {m.chapter.title}
                 </h1>
                 <p className="text-sm text-muted mt-1">
-                  A chapter is an organisation in your county. Joining one lets you post and publish
-                  stories under its name. It is optional: you can choose one any time from
-                  &quot;Your chapter&quot; in the menu. New organisations are verified by the Hub before they go public.
+                  {m.chapter.intro}
                 </p>
               </div>
 
@@ -281,59 +288,58 @@ export function OnboardingWizard({
                   onClick={() => setOrgMode("later")}
                   className={cn("flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold", orgMode === "later" ? "bg-purple text-white border-purple" : "bg-surface border-line text-ink")}
                 >
-                  Not now
+                  {m.chapter.notNow}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOrgMode("join")}
                   className={cn("flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold", orgMode === "join" ? "bg-purple text-white border-purple" : "bg-surface border-line text-ink")}
                 >
-                  Join existing
+                  {m.chapter.join}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOrgMode("create")}
                   className={cn("flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold", orgMode === "create" ? "bg-purple text-white border-purple" : "bg-surface border-line text-ink")}
                 >
-                  Add a new one
+                  {m.chapter.create}
                 </button>
               </div>
 
               {orgMode === "later" ? (
                 <p className="rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted">
-                  You can read the community, report and find a femtor without a chapter. Choose
-                  one later from &quot;Your chapter&quot; in the menu.
+                  {m.chapter.later}
                 </p>
               ) : orgMode === "join" ? (
                 <div>
-                  <Label>Choose your organisation</Label>
+                  <Label>{m.chapter.choose}</Label>
                   <select
                     value={orgId}
                     onChange={(e) => setOrgId(e.target.value)}
                     className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple/30"
                   >
-                    <option value="">Select...</option>
+                    <option value="">{m.chapter.select}</option>
                     {orgsInCounty.map((o) => (
                       <option key={o.id} value={o.id}>
-                        {o.name}{o.verification_status !== "verified" ? " (pending verification)" : ""}
+                        {o.name}{o.verification_status !== "verified" ? ` ${m.chapter.pending}` : ""}
                       </option>
                     ))}
                   </select>
                   {orgsInCounty.length === 0 && (
                     <p className="text-xs text-muted mt-2">
-                      No organisations in this county yet. Switch to &quot;Add a new one&quot; to create the first.
+                      {m.chapter.none}
                     </p>
                   )}
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <Label>Organisation name</Label>
-                    <Input value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} placeholder="e.g. Kitui Women Defenders CBO" />
+                    <Label>{m.chapter.orgName}</Label>
+                    <Input value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} placeholder={m.chapter.orgNamePlaceholder} />
                   </div>
                   <div>
-                    <Label>What does it do? <span className="text-muted font-normal">(optional)</span></Label>
-                    <Textarea rows={3} value={newOrgDesc} onChange={(e) => setNewOrgDesc(e.target.value)} placeholder="A sentence or two about your organisation." />
+                    <Label>{m.chapter.orgDesc} <span className="text-muted font-normal">{m.optional}</span></Label>
+                    <Textarea rows={3} value={newOrgDesc} onChange={(e) => setNewOrgDesc(e.target.value)} placeholder={m.chapter.orgDescPlaceholder} />
                   </div>
                 </div>
               )}
@@ -345,62 +351,62 @@ export function OnboardingWizard({
             <div className="space-y-6">
               <div>
                 <h1 className="text-2xl font-black text-ink flex items-center gap-2">
-                  <Heart className="w-5 h-5 text-magenta" /> Femtorship
+                  <Heart className="w-5 h-5 text-magenta" /> {m.femtorship.title}
                 </h1>
                 <p className="text-sm text-muted mt-1">
-                  We use this to pair defenders. You can be a femtor and a femtee at the same time.
+                  {m.femtorship.intro}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label>{FEMTORSHIP_QUESTIONS.in_leadership_role}</Label>
+                <Label>{Q.in_leadership_role}</Label>
                 <YesNo value={inLeadership} onChange={setInLeadership} />
                 {inLeadership && (
-                  <Input className="mt-2" value={leadershipDetail} onChange={(e) => setLeadershipDetail(e.target.value)} placeholder={FEMTORSHIP_QUESTIONS.leadership_detail} />
+                  <Input className="mt-2" value={leadershipDetail} onChange={(e) => setLeadershipDetail(e.target.value)} placeholder={Q.leadership_detail} />
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label>{FEMTORSHIP_QUESTIONS.has_guide}</Label>
+                <Label>{Q.has_guide}</Label>
                 <YesNo value={hasGuide} onChange={setHasGuide} />
                 {hasGuide && (
-                  <Input className="mt-2" value={relationship} onChange={(e) => setRelationship(e.target.value)} placeholder={FEMTORSHIP_QUESTIONS.relationship_nature} />
+                  <Input className="mt-2" value={relationship} onChange={(e) => setRelationship(e.target.value)} placeholder={Q.relationship_nature} />
                 )}
               </div>
 
               <div className="rounded-2xl border border-line bg-purple-050/40 p-4 space-y-4">
-                <p className="text-sm font-bold text-purple">As a femtee (someone seeking guidance)</p>
+                <p className="text-sm font-bold text-purple">{m.femtorship.asFemtee}</p>
                 <div className="space-y-2">
-                  <Label>{FEMTORSHIP_QUESTIONS.barriers}</Label>
-                  <Textarea rows={2} value={barriers} onChange={(e) => setBarriers(e.target.value)} placeholder="Share what has made it hard, and whether you would like a femtor." />
+                  <Label>{Q.barriers}</Label>
+                  <Textarea rows={2} value={barriers} onChange={(e) => setBarriers(e.target.value)} placeholder={m.femtorship.barriersPlaceholder} />
                   <div className="pt-1"><YesNo value={wantsMentor} onChange={setWantsMentor} /></div>
-                  <p className="text-xs text-muted">I would like to be matched with a femtor.</p>
+                  <p className="text-xs text-muted">{m.femtorship.wantMatch}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label>{FEMTORSHIP_QUESTIONS.guidance_areas}</Label>
-                  <PickWithOther options={FOCUS_AREAS} value={guidanceAreas} onChange={setGuidanceAreas} max={3} />
+                  <Label>{Q.guidance_areas}</Label>
+                  <PickWithOther options={FOCUS_AREAS} value={guidanceAreas} onChange={setGuidanceAreas} max={3} labelFor={(o) => fm.area[o] ?? o} />
                 </div>
                 <div className="space-y-2">
-                  <Label>{FEMTORSHIP_QUESTIONS.desired_qualities}</Label>
-                  <MultiPills options={FEMTOR_QUALITIES} value={qualities} onChange={setQualities} />
+                  <Label>{Q.desired_qualities}</Label>
+                  <MultiPills options={FEMTOR_QUALITIES} value={qualities} onChange={setQualities} labelFor={(o) => fm.quality[o] ?? o} />
                 </div>
               </div>
 
               <div className="rounded-2xl border border-line bg-magenta-050/40 p-4 space-y-4">
-                <p className="text-sm font-bold text-magenta">As a femtor (someone offering guidance)</p>
+                <p className="text-sm font-bold text-magenta">{m.femtorship.asFemtor}</p>
                 <div className="space-y-2">
-                  <Label>{FEMTORSHIP_QUESTIONS.can_provide}</Label>
+                  <Label>{Q.can_provide}</Label>
                   <YesNo value={canProvide} onChange={setCanProvide} />
                 </div>
                 {canProvide && (
                   <>
                     <div className="space-y-2">
-                      <Label>{FEMTORSHIP_QUESTIONS.support_offered}</Label>
-                      <PickWithOther options={FOCUS_AREAS} value={supportOffered} onChange={setSupportOffered} />
+                      <Label>{Q.support_offered}</Label>
+                      <PickWithOther options={FOCUS_AREAS} value={supportOffered} onChange={setSupportOffered} labelFor={(o) => fm.area[o] ?? o} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Verify yourself as a femtor (optional)</Label>
-                      <p className="text-xs text-muted">Add your ID and accreditation now, or skip this and do it later from your profile.</p>
+                      <Label>{m.femtorship.verify}</Label>
+                      <p className="text-xs text-muted">{m.femtorship.verifyHint}</p>
                       <MentorDocuments docs={[]} compact />
                     </div>
                   </>
@@ -408,8 +414,8 @@ export function OnboardingWizard({
               </div>
 
               <div className="space-y-2">
-                <Label>{FEMTORSHIP_QUESTIONS.support_detail}</Label>
-                <Textarea rows={2} value={supportDetail} onChange={(e) => setSupportDetail(e.target.value)} placeholder="Optional, e.g. access needs, language, availability" />
+                <Label>{Q.support_detail}</Label>
+                <Textarea rows={2} value={supportDetail} onChange={(e) => setSupportDetail(e.target.value)} placeholder={m.femtorship.detailPlaceholder} />
               </div>
             </div>
           )}
@@ -425,15 +431,15 @@ export function OnboardingWizard({
               onClick={() => setStep((s) => Math.max(0, s - 1))}
               disabled={step === 0 || loading}
             >
-              <ArrowLeft className="w-4 h-4" /> Back
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {m.back}
             </Button>
             {step < STEPS.length - 1 ? (
               <Button onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
-                Continue <ArrowRight className="w-4 h-4" />
+                {m.continue} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
               </Button>
             ) : (
               <Button onClick={submit} disabled={loading}>
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Finish and enter the Hub"}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : m.finish}
               </Button>
             )}
           </div>

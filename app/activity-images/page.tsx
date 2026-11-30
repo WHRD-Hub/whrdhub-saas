@@ -2,6 +2,8 @@ import { PageShell } from "@/components/page-hero";
 import { EditableText } from "@/components/site-edit/editable-text";
 import { EditableImage } from "@/components/site-edit/editable-image";
 import { GALLERY } from "@/lib/site-content";
+import { getMessages } from "@/lib/i18n/server";
+import { pagesMessages } from "@/lib/i18n/messages/pages";
 import { ACTIVE_COUNTIES } from "@/lib/data";
 
 export const metadata = {
@@ -9,13 +11,14 @@ export const metadata = {
   description: "Moments from the movement: trainings, convenings, and community action across our county networks.",
 };
 
-export default function ActivityImagesPage() {
+export default async function ActivityImagesPage() {
+  const { activity: m } = await getMessages(pagesMessages);
   return (
     <PageShell
-      eyebrow="Our work"
-      title="Activity images"
+      eyebrow={m.header.eyebrow}
+      title={m.header.title}
       accent="magenta"
-      intro="Moments from the movement, captured across our county networks: trainings, convenings, days of activism, and the everyday work of protecting one another."
+      intro={m.header.intro}
     >
       <div className="flex flex-wrap gap-2 mb-8">
         {ACTIVE_COUNTIES.map((c) => (

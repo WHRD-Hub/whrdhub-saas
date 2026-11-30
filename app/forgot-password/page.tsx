@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { Loader2, MailCheck } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { useMessages } from "@/lib/i18n/messages";
+import { authMessages } from "@/lib/i18n/messages/auth";
 import { Input, Label } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { requestPasswordReset, type AuthState } from "@/app/actions/auth";
@@ -13,30 +15,28 @@ export default function ForgotPasswordPage() {
     requestPasswordReset,
     {},
   );
+  const { forgot: t, common: c } = useMessages(authMessages);
 
   // The same confirmation is shown whether or not that address has an account.
   // Anything else would let anyone test which addresses are registered here.
   if (state?.checkEmail) {
     return (
-      <AuthShell heading="Check your email" sub="If we have an account, a code is on its way">
+      <AuthShell heading={t.checkHeading} sub={t.checkSub}>
         <div className="rounded-2xl border border-line bg-surface p-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-050 text-purple">
             <MailCheck className="h-7 w-7" />
           </div>
           <p className="mt-4 text-sm text-muted">
-            If that address has an account with the Hub, we have sent it a six-digit code.
-            Enter it on the next page with your new password. The code works once and
-            expires after a few minutes.
+            {t.sent}
           </p>
           <p className="mt-3 text-sm text-muted">
-            Nothing arrived? Check your spam folder, and make sure you used the address you
-            signed up with.
+            {t.nothing}
           </p>
           <Button href="/reset-password" className="mt-5 w-full">
-            I have the code
+            {t.haveCode}
           </Button>
           <Button href="/login" variant="outline" className="mt-2 w-full">
-            Back to log in
+            {c.backToLogin}
           </Button>
         </div>
       </AuthShell>
@@ -45,27 +45,27 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      heading="Forgotten your password?"
-      sub="We will email you a code to set a new one"
+      heading={t.heading}
+      sub={t.sub}
       footer={
         <>
-          Remembered it?{" "}
+          {t.remembered}{" "}
           <Link href="/login" className="font-bold text-purple-700">
-            Log in
+            {c.logIn}
           </Link>
         </>
       }
     >
       <form action={formAction} className="space-y-4">
         <div>
-          <Label htmlFor="email">Email address</Label>
+          <Label htmlFor="email">{c.email}</Label>
           <Input
             id="email"
             name="email"
             type="email"
             required
             autoComplete="email"
-            placeholder="name@example.com"
+            placeholder={c.emailPlaceholder}
           />
         </div>
 
@@ -83,14 +83,14 @@ export default function ForgotPasswordPage() {
           disabled={pending}
           className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-purple text-sm font-bold text-white transition-colors hover:bg-purple-600 disabled:opacity-60"
         >
-          {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send the code"}
+          {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : t.send}
         </button>
       </form>
 
       <p className="mt-5 text-center text-xs text-muted">
-        Locked out and need to report something urgently? You can do that{" "}
+        {t.locked}{" "}
         <Link href="/report" className="font-semibold text-purple-700">
-          without an account
+          {c.withoutAccount}
         </Link>
         .
       </p>

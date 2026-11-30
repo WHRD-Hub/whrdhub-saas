@@ -10,6 +10,7 @@ import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registra
 import { OfflineSyncManager } from "@/components/pwa/offline-sync-manager";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { SITE_URL, SITE_NAME, SITE_TAGLINE, SITE_DESCRIPTION } from "@/lib/seo";
+import { directionOf, getServerLanguage } from "@/lib/i18n/server";
 import { getPublishedContent } from "@/lib/site-content-store";
 
 const geistSans = Geist({
@@ -69,10 +70,12 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   // Wording and photos changed through edit mode; cached and shared by every visitor.
   const siteContent = await getPublishedContent();
+  // The visitor's language (whrd-lang cookie): the page's language and, for Arabic, right to left.
+  const language = await getServerLanguage();
   return (
-    <html lang="en" className={`${geistSans.variable} h-full`}>
+    <html lang={language} dir={directionOf(language)} className={`${geistSans.variable} h-full`}>
       <body className="min-h-full">
-        <Providers siteContent={siteContent}>{children}</Providers>
+        <Providers siteContent={siteContent} language={language}>{children}</Providers>
         <AccessibilityWidget />
         <SignInPrompt />
         <GuestReactionSync />

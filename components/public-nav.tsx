@@ -5,10 +5,14 @@ import Link from "next/link";
 import { ChevronDown, Menu, X, Megaphone, Sparkles } from "lucide-react";
 import { NAV, links, type NavItem } from "@/lib/site-nav";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n/messages";
+import { commonMessages } from "@/lib/i18n/messages/common";
+import { LangSwitcher } from "@/components/reporting/lang-switcher";
 
 const LOGO = "/main-logo.png";
 
 function DesktopItem({ item }: { item: NavItem }) {
+  const m = useMessages(commonMessages);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enter = () => { if (timer.current) clearTimeout(timer.current); setOpen(true); };
@@ -17,14 +21,14 @@ function DesktopItem({ item }: { item: NavItem }) {
   if (!item.children) {
     return (
       <Link href={item.href!} className="px-3 py-2 text-sm font-semibold text-ink/80 hover:text-purple transition-colors">
-        {item.label}
+        {m.nav[item.label]}
       </Link>
     );
   }
   return (
     <div className="relative" onMouseEnter={enter} onMouseLeave={leave}>
       <button className="inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold text-ink/80 hover:text-purple transition-colors">
-        {item.label}
+        {m.nav[item.label]}
         <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", open && "rotate-180")} />
       </button>
       <div
@@ -41,7 +45,7 @@ function DesktopItem({ item }: { item: NavItem }) {
               target={c.external ? "_blank" : undefined}
               className="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink/80 hover:bg-purple-050 hover:text-purple transition-colors"
             >
-              {c.label}
+              {m.nav[c.label]}
             </Link>
           ))}
         </div>
@@ -51,6 +55,7 @@ function DesktopItem({ item }: { item: NavItem }) {
 }
 
 export function PublicNav({ signedIn, isHubAdmin }: { signedIn: boolean; isHubAdmin: boolean }) {
+  const m = useMessages(commonMessages);
   const [mobile, setMobile] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
 
@@ -71,32 +76,36 @@ export function PublicNav({ signedIn, isHubAdmin }: { signedIn: boolean; isHubAd
         <nav className="hidden lg:flex items-center">
           {NAV.map((item) => <DesktopItem key={item.label} item={item} />)}
           <Link href="/feed" className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-ink/80 hover:text-purple transition-colors">
-            <Sparkles className="w-3.5 h-3.5" /> Feed
+            <Sparkles className="w-3.5 h-3.5" /> {m.nav.feed}
           </Link>
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
+          <LangSwitcher />
           <Link
             href={links.reportAbuse}
             className="inline-flex items-center gap-1.5 rounded-xl bg-magenta px-3 h-10 text-sm font-bold text-white hover:brightness-95 transition-[filter]"
-            title="Securely report an incident"
+            title={m.header.reportAbuseTitle}
           >
-            <Megaphone className="w-4 h-4" /> Report Abuse
+            <Megaphone className="w-4 h-4" /> {m.header.reportAbuse}
           </Link>
           {signedIn ? (
             <Link href={isHubAdmin ? "/hub" : "/dashboard"} className="inline-flex items-center rounded-xl bg-purple text-white px-4 h-10 text-sm font-bold hover:bg-purple-600">
-              Dashboard
+              {m.header.dashboard}
             </Link>
           ) : (
             <Link href="/login" className="inline-flex items-center rounded-xl bg-purple text-white px-4 h-10 text-sm font-bold hover:bg-purple-600">
-              Sign In
+              {m.header.signIn}
             </Link>
           )}
         </div>
 
-        <button className="lg:hidden p-2 -mr-2" onClick={() => setMobile(true)} aria-label="Open menu">
+        <div className="flex items-center gap-1 lg:hidden">
+          <LangSwitcher />
+        <button className="p-2 -me-2" onClick={() => setMobile(true)} aria-label={m.header.openMenu}>
           <Menu className="w-6 h-6 text-ink" />
         </button>
+        </div>
       </div>
       </header>
 
@@ -108,11 +117,11 @@ export function PublicNav({ signedIn, isHubAdmin }: { signedIn: boolean; isHubAd
             <div className="flex items-center justify-between mb-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={LOGO} alt="WHRD Hub" className="h-8 w-auto" />
-              <button onClick={() => setMobile(false)} aria-label="Close"><X className="w-6 h-6" /></button>
+              <button onClick={() => setMobile(false)} aria-label={m.header.close}><X className="w-6 h-6" /></button>
             </div>
             <nav className="space-y-1">
               <Link href="/feed" onClick={() => setMobile(false)} className="flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-ink">
-                <Sparkles className="w-4 h-4 text-purple" /> Feed
+                <Sparkles className="w-4 h-4 text-purple" /> {m.nav.feed}
               </Link>
               {NAV.map((item) =>
                 item.children ? (
@@ -121,14 +130,14 @@ export function PublicNav({ signedIn, isHubAdmin }: { signedIn: boolean; isHubAd
                       onClick={() => setOpenGroup(openGroup === item.label ? null : item.label)}
                       className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-semibold text-ink"
                     >
-                      {item.label}
+                      {m.nav[item.label]}
                       <ChevronDown className={cn("w-4 h-4 transition-transform", openGroup === item.label && "rotate-180")} />
                     </button>
                     {openGroup === item.label && (
                       <div className="pl-3 pb-2 space-y-0.5">
                         {item.children.map((c) => (
                           <Link key={c.label} href={c.href} target={c.external ? "_blank" : undefined} onClick={() => setMobile(false)} className="block px-3 py-2 text-sm text-ink/70 hover:text-purple rounded-lg">
-                            {c.label}
+                            {m.nav[c.label]}
                           </Link>
                         ))}
                       </div>
@@ -136,27 +145,27 @@ export function PublicNav({ signedIn, isHubAdmin }: { signedIn: boolean; isHubAd
                   </div>
                 ) : (
                   <Link key={item.label} href={item.href!} onClick={() => setMobile(false)} className="block px-3 py-2.5 text-sm font-semibold text-ink">
-                    {item.label}
+                    {m.nav[item.label]}
                   </Link>
                 ),
               )}
             </nav>
             <div className="mt-4 pt-4 border-t border-line space-y-2">
               <Link href={links.reportAbuse} onClick={() => setMobile(false)} className="flex items-center justify-center gap-1.5 rounded-xl bg-magenta text-white px-4 h-11 text-sm font-bold">
-                <Megaphone className="w-4 h-4" /> Report Abuse
+                <Megaphone className="w-4 h-4" /> {m.header.reportAbuse}
               </Link>
               {signedIn ? (
                 <>
                   <Link href={isHubAdmin ? "/hub" : "/dashboard"} onClick={() => setMobile(false)} className="block text-center rounded-xl bg-purple text-white px-4 h-11 leading-[2.75rem] text-sm font-bold">
-                    Dashboard
+                    {m.header.dashboard}
                   </Link>
                   <Link href={links.reportingDashboard} onClick={() => setMobile(false)} className="block text-center rounded-xl border border-line px-4 h-11 leading-[2.75rem] text-sm font-semibold">
-                    My reports
+                    {m.header.myReports}
                   </Link>
                 </>
               ) : (
                 <Link href="/login" onClick={() => setMobile(false)} className="block text-center rounded-xl bg-purple text-white px-4 h-11 leading-[2.75rem] text-sm font-bold">
-                  Sign In
+                  {m.header.signIn}
                 </Link>
               )}
             </div>

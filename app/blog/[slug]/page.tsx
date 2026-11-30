@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 import { pageMeta, SITE_DESCRIPTION } from "@/lib/seo";
 import { hubFile, hubFileHtml } from "@/lib/file-url";
 import { isWordStory } from "@/lib/word-story";
+import { getMessages, getServerLanguage } from "@/lib/i18n/server";
+import { libraryMessages } from "@/lib/i18n/messages/library";
+import { LOCALE } from "@/lib/i18n/locale";
 import { WordStoryView } from "@/components/blog/word-story-view";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -33,6 +36,7 @@ export default async function BlogReader({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const [lang, { blog: m }] = await Promise.all([getServerLanguage(), getMessages(libraryMessages)]);
   const { slug } = await params;
   const supabase = await createClient();
 
@@ -57,7 +61,7 @@ export default async function BlogReader({
       .eq("id", blog.author_id)
       .maybeSingle();
     if (p) {
-      authorName = (p.full_name as string) || (p.username as string) || "WHRD member";
+      authorName = (p.full_name as string) || (p.username as string) || m.member;
       authorTitle = (p.title as string) ?? null;
       avatar = (p.avatar_url as string) ?? null;
     }
@@ -70,7 +74,7 @@ export default async function BlogReader({
   const county = Array.isArray(blog.county_networks)
     ? blog.county_networks[0]?.name
     : (blog.county_networks as { name: string } | null)?.name;
-  const date = new Date(blog.published_at ?? blog.created_at).toLocaleDateString("en-KE", {
+  const date = new Date(blog.published_at ?? blog.created_at).toLocaleDateString(LOCALE[lang], {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -86,7 +90,7 @@ export default async function BlogReader({
       <SiteHeader />
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
         <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="w-4 h-4" /> All stories
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {m.allStories}
         </Link>
 
         <h1 className="mt-4 text-3xl sm:text-4xl font-black text-ink leading-tight">{blog.title}</h1>
@@ -106,7 +110,7 @@ export default async function BlogReader({
             {authorName && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
                 <Avatar name={authorName} src={avatar} size={16} />
-                Written by <span className="font-semibold text-ink/80">{authorName}</span>
+                {m.writtenBy} <span className="font-semibold text-ink/80">{authorName}</span>
                 {authorTitle ? `, ${authorTitle}` : ""}
               </p>
             )}

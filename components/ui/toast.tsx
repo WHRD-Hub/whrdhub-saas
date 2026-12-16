@@ -66,6 +66,8 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
+      // Error toasts are logged as toasts (components/monitoring/error-watcher.tsx), not as page text.
+      data-no-error-log
       className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
     >
       {items.map((t) => {

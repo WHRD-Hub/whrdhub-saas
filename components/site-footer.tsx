@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { MapPin, Mail, Phone } from "lucide-react";
 import { NAV } from "@/lib/site-nav";
+import { getMessages } from "@/lib/i18n/server";
+import { commonMessages } from "@/lib/i18n/messages/common";
 import { SOCIALS } from "@/lib/team";
 import { CONTACT } from "@/lib/site-content";
 import { FacebookIcon, XIcon, InstagramIcon, LinkedinIcon, YoutubeIcon } from "@/components/social-icons";
@@ -18,7 +20,8 @@ const SOCIAL_LINKS = [
   { href: SOCIALS.youtube, label: "YouTube", Icon: YoutubeIcon },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const m = await getMessages(commonMessages);
   return (
     <footer className="mt-20 border-t border-line bg-surface">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
@@ -27,8 +30,7 @@ export function SiteFooter() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={LOGO} alt="WHRD Hub" className="h-16 sm:h-20 w-auto" />
             <p className="mt-4 text-sm text-muted max-w-xs leading-relaxed">
-              A home for women human rights defenders across Kenya &amp; beyond. Share your work,
-              publish your stories, and grow through femtorship.
+              {m.footer.tagline}
             </p>
 
             {/* Social icons */}
@@ -50,12 +52,12 @@ export function SiteFooter() {
 
           {NAV.filter((n) => n.children).slice(0, 2).map((group) => (
             <div key={group.label}>
-              <p className="text-sm font-bold text-ink mb-3">{group.label}</p>
+              <p className="text-sm font-bold text-ink mb-3">{m.nav[group.label]}</p>
               <ul className="space-y-2">
                 {group.children!.slice(0, 5).map((c) => (
                   <li key={c.label}>
                     <Link href={c.href} target={c.external ? "_blank" : undefined} className="text-sm text-muted hover:text-purple-700 transition-colors">
-                      {c.label}
+                      {m.nav[c.label]}
                     </Link>
                   </li>
                 ))}
@@ -65,7 +67,7 @@ export function SiteFooter() {
 
           {/* Contact */}
           <div>
-            <p className="text-sm font-bold text-ink mb-3">Get in touch</p>
+            <p className="text-sm font-bold text-ink mb-3">{m.footer.getInTouch}</p>
             <ul className="space-y-2.5 text-sm text-muted">
               <li className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-purple" /> {CONTACT.address}
@@ -94,26 +96,26 @@ export function SiteFooter() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={NGO_SOURCE_BADGE}
-              alt="NGOsource Equivalency Determination on File"
+              alt={m.footer.ngoBadge}
               className="h-14 sm:h-16 w-auto mx-auto"
             />
           </a>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-3">
             <Link href="/privacy-policy" className="text-xs text-muted hover:text-purple-700 transition-colors">
-              Privacy Policy
+              {m.footer.privacy}
             </Link>
             <Link href="/terms-of-use" className="text-xs text-muted hover:text-purple-700 transition-colors">
-              Terms of Use
+              {m.footer.terms}
             </Link>
             <Link href="/data" className="text-xs text-muted hover:text-purple-700 transition-colors">
-              Data Use &amp; Deletion
+              {m.footer.dataUse}
             </Link>
             <Link href="/contact" className="text-xs text-muted hover:text-purple-700 transition-colors">
-              Contact
+              {m.footer.contact}
             </Link>
           </nav>
           <p className="text-xs text-muted">
-            © {new Date().getFullYear()} Created by Women Human Rights Defenders Hub (The Hub). All rights reserved.
+            {m.footer.rights(new Date().getFullYear())}
           </p>
         </div>
       </div>

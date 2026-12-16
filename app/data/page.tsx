@@ -28,11 +28,7 @@ const Ol = ({ children }: { children: React.ReactNode }) => (
  */
 export default function DataPage() {
   return (
-    <LegalPage
-      eyebrow="Data protection"
-      title="Data use and deletion"
-      intro="The Women Human Rights Defenders Hub is the data controller for personal data processed through whrdhub.org and the WHRD Hub platform. This page explains what we hold, the basis on which we hold it, the rights you have under Kenyan law, and exactly how to delete your account and your data."
-    >
+    <LegalPage doc="data">
       <div className="mb-10 rounded-2xl border border-purple/20 bg-purple-050/60 p-5">
         <p className="text-sm font-bold text-ink">Looking for how to delete your data?</p>
         <p className="mt-1 text-sm text-muted">

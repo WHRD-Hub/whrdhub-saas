@@ -1,3 +1,5 @@
+import type { NavLabel } from "@/lib/i18n/messages/common";
+
 /**
  * Site-wide links and the public navigation tree.
  * The nav mirrors whrdhub.org. Marketing pages that we host live here;
@@ -19,13 +21,14 @@ export const links = {
   donate: "https://whrdhub.org/donate-now/",
 };
 
+/** Labels are keys into commonMessages.nav (lib/i18n/messages/common.ts), shown in the visitor's language. */
 export interface NavChild {
-  label: string;
+  label: NavLabel;
   href: string;
   external?: boolean;
 }
 export interface NavItem {
-  label: string;
+  label: NavLabel;
   href?: string;
   children?: NavChild[];
 }
@@ -33,51 +36,40 @@ export interface NavItem {
 const wh = (p: string) => `https://whrdhub.org${p}`;
 
 export const NAV: NavItem[] = [
-  { label: "Home", href: "/" },
+  { label: "home", href: "/" },
   {
-    label: "About Us",
+    label: "aboutUs",
     children: [
-      { label: "About the Hub", href: "/about" },
-      { label: "Our Impact", href: "/about#impact" },
-      { label: "Board & Staff", href: "/about#board" },
-      { label: "Our Partners", href: "/about#partners" },
+      { label: "aboutHub", href: "/about" },
+      { label: "ourImpact", href: "/about#impact" },
+      { label: "boardStaff", href: "/about#board" },
+      { label: "ourPartners", href: "/about#partners" },
     ],
   },
   {
-    label: "Our Work",
+    label: "ourWork",
     children: [
-      { label: "Our Causes", href: "/our-work" },
-      { label: "County Networks", href: "/counties" },
-      { label: "Activity Images", href: "/activity-images" },
-      { label: "Press Releases", href: "/press" },
-      { label: "News & Events", href: wh("/gallery/"), external: true },
+      { label: "ourCauses", href: "/our-work" },
+      { label: "countyNetworks", href: "/counties" },
+      { label: "activityImages", href: "/activity-images" },
+      { label: "pressReleases", href: "/press" },
+      { label: "newsEvents", href: wh("/gallery/"), external: true },
     ],
   },
   {
-    label: "Voices",
+    label: "voices",
     children: [
-      { label: "Blog", href: "/blog" },
-      { label: "Downloads & Reports", href: "/resources" },
-      { label: "Newsletter", href: "/newsletter" },
+      { label: "blog", href: "/blog" },
+      { label: "downloads", href: "/resources" },
+      { label: "newsletter", href: "/newsletter" },
     ],
   },
   {
-    label: "Get Involved",
+    label: "getInvolved",
     children: [
-      { label: "Networks", href: "/organizations" },
-      { label: "Opportunities", href: "/opportunities" },
-      { label: "Contact Us", href: "/contact" },
+      { label: "networks", href: "/organizations" },
+      { label: "opportunities", href: "/opportunities" },
+      { label: "contactUs", href: "/contact" },
     ],
   },
 ];
-
-export const COUNTY_BLURBS: Record<string, string> = {
-  bomet: "In Bomet, defenders organise against gender-based violence and for the safety of women in their communities.",
-  kisumu: "Kisumu's network brings together defenders across the lakeside region to protect and support one another.",
-  kitui: "Kitui defenders document abuses, from sand harvesting disputes to gender-based violence, and stand with survivors.",
-  marsabit: "In Marsabit, women defenders work across vast distances to reach and support one another.",
-  meru: "Meru's network supports defenders advancing women's rights and land justice.",
-  mombasa: "At the coast, Mombasa defenders build safety and solidarity for women human rights defenders.",
-  nairobi: "Nairobi anchors the movement, connecting defenders across the city and the country.",
-  nakuru: "Nakuru's network grows the next generation of women human rights defenders in the Rift Valley.",
-};

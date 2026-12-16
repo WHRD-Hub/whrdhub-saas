@@ -2,6 +2,8 @@
 
 import { Check } from "lucide-react";
 import { Input } from "@/components/ui/field";
+import { useMessages } from "@/lib/i18n/messages";
+import { femtorshipMessages } from "@/lib/i18n/messages/femtorship";
 import { cn } from "@/lib/utils";
 
 /** Free-text answers to "Other" are stored in the same list as the ticked options, as "Other: <text>". */
@@ -29,14 +31,18 @@ export function PickWithOther({
   value,
   onChange,
   max,
-  otherPlaceholder = "Please specify",
+  otherPlaceholder,
+  labelFor,
 }: {
   options: string[];
   value: string[];
   onChange: (v: string[]) => void;
   max?: number;
   otherPlaceholder?: string;
+  /** The label to show for a saved (English) option, e.g. its translation. */
+  labelFor?: (option: string) => string;
 }) {
+  const m = useMessages(femtorshipMessages);
   const { picked, other, hasOther } = splitOther(value, options);
   const count = picked.length + (hasOther ? 1 : 0);
   const atMax = max !== undefined && count >= max;
@@ -63,7 +69,7 @@ export function PickWithOther({
     <div className="space-y-2.5">
       {max !== undefined && (
         <p className="text-xs font-semibold text-purple-700">
-          Pick a maximum of {max} <span className="font-normal text-muted">({count} of {max} chosen)</span>
+          {m.pickMax(max)} <span className="font-normal text-muted">{m.chosen(count, max)}</span>
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -72,20 +78,20 @@ export function PickWithOther({
           const disabled = !on && atMax;
           return (
             <button key={o} type="button" onClick={() => toggle(o)} disabled={disabled} aria-pressed={on} className={pill(on, disabled)}>
-              {on && <Check className="h-3.5 w-3.5" />} {o}
+              {on && <Check className="h-3.5 w-3.5" />} {labelFor ? labelFor(o) : o}
             </button>
           );
         })}
         <button type="button" onClick={toggleOther} disabled={!hasOther && atMax} aria-pressed={hasOther} className={pill(hasOther, !hasOther && atMax)}>
-          {hasOther && <Check className="h-3.5 w-3.5" />} {OTHER_LABEL}
+          {hasOther && <Check className="h-3.5 w-3.5" />} {m.other}
         </button>
       </div>
       {hasOther && (
         <Input
           value={other}
           onChange={(e) => onChange(joinOther(picked, true, e.target.value))}
-          placeholder={otherPlaceholder}
-          aria-label="Other, please specify"
+          placeholder={otherPlaceholder ?? m.otherPlaceholder}
+          aria-label={m.otherAria}
           maxLength={120}
         />
       )}

@@ -15,11 +15,7 @@ const Ul = ({ children }: { children: React.ReactNode }) => (
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPage
-      eyebrow="Legal"
-      title="Privacy Policy"
-      intro="The Women Human Rights Defenders Hub (“the Hub”, “we”, “us”) runs whrdhub.org and the WHRD Hub member platform. This policy explains what personal data we collect, why we collect it, who we share it with, and the choices you have. Because our users are human rights defenders, we treat privacy and safety as one and the same thing."
-    >
+    <LegalPage doc="privacy">
       <LegalSection id="who-we-are" heading="1. Who we are">
         <p>
           The Women Human Rights Defenders Hub (The Hub) is a Kenyan network supporting women human

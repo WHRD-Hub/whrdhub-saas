@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Pill } from "@/components/ui/pill";
 import { cn, timeAgo } from "@/lib/utils";
 import { RULES } from "@/lib/monitoring/detect";
-import { ResolveButton, RunChecksButton } from "@/components/hub/logs-actions";
+import { EmailDigestButton, ResolveButton, RunChecksButton } from "@/components/hub/logs-actions";
 
 export const metadata = { title: "Platform logs — WHRD Hub" };
 export const dynamic = "force-dynamic";
@@ -15,12 +15,16 @@ export const dynamic = "force-dynamic";
  * the detection rules have spotted, and the event log underneath. See lib/monitoring/.
  */
 
-type Filter = "all" | "health" | "security" | "error";
+type Filter = "all" | "health" | "security" | "error" | "people";
+/** Errors people met in the browser (components/monitoring/error-watcher.tsx), by source. */
+const PEOPLE_SOURCES = ["toast", "shown", "browser", "crash"];
+const SOURCE_LABEL: Record<string, string> = { toast: "error toast", shown: "error on the page", browser: "browser error", crash: "page crashed" };
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Everything" },
   { id: "health", label: "Outages" },
   { id: "security", label: "Security" },
-  { id: "error", label: "Errors" },
+  { id: "people", label: "Seen by people" },
+  { id: "error", label: "All errors" },
 ];
 
 interface ServiceRow { service: string; label: string; status: string; latency_ms: number | null; message: string | null; checked_at: string; since: string }
@@ -53,7 +57,8 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
     .select("id, kind, severity, source, message, detail, ip_prefix, hits, first_seen_at, last_seen_at, resolved_at")
     .order("last_seen_at", { ascending: false })
     .limit(150);
-  if (filter !== "all") events = events.eq("kind", filter);
+  if (filter === "people") events = events.eq("kind", "error").in("source", PEOPLE_SOURCES);
+  else if (filter !== "all") events = events.eq("kind", filter);
   if (!showResolved) events = events.is("resolved_at", null);
 
   const [statusRes, eventsRes, dayRes, attacksRes] = await Promise.all([
@@ -76,8 +81,8 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
   const counts = {
     security: sum((r) => r.kind === "security" && r.source !== "attack"),
     signIn: sum((r) => r.source === "sign-in"),
-    scans: sum((r) => r.source === "scanner"),
-    errors: sum((r) => r.kind === "error"),
+    people: sum((r) => r.kind === "error" && PEOPLE_SOURCES.includes(r.source)),
+    errors: sum((r) => r.kind === "error" && !PEOPLE_SOURCES.includes(r.source)),
   };
   const worst = services.some((s) => s.status === "down") ? "down" : services.some((s) => s.status !== "up") ? "degraded" : services.length ? "up" : "unknown";
   const lastCheck = services.reduce<string | null>((a, s) => (!a || s.checked_at > a ? s.checked_at : a), null);
@@ -95,7 +100,10 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
             and attacks also reach you as notifications.
           </p>
         </div>
-        <RunChecksButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <EmailDigestButton />
+          <RunChecksButton />
+        </div>
       </div>
 
       {/* Overall */}
@@ -151,7 +159,7 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
       <section aria-label="Last 24 hours" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={ShieldAlert} label="Security events" value={counts.security} />
         <Stat icon={KeyRound} label="Failed sign-ins" value={counts.signIn} />
-        <Stat icon={CircleSlash} label="Scanner probes" value={counts.scans} />
+        <Stat icon={CircleSlash} label="Errors people saw" value={counts.people} />
         <Stat icon={Bug} label="Server errors" value={counts.errors} />
       </section>
 
@@ -185,10 +193,13 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
                   <p className="break-words text-sm text-ink">{e.message}</p>
                   <p className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-muted">
                     <span className="font-semibold uppercase tracking-wide">{e.kind}</span>
-                    <span>{e.source}</span>
+                    <span>{SOURCE_LABEL[e.source] ?? e.source}</span>
                     {e.hits > 1 && <span className="font-semibold text-ink/80">{e.hits}×</span>}
                     {e.ip_prefix && <span>from {e.ip_prefix}</span>}
                     {typeof e.detail?.path === "string" && <span className="break-all">{e.detail.path}</span>}
+                    {typeof e.detail?.account === "string" && (
+                      <Link href={`/hub/members/${e.detail.account}`} className="font-semibold text-purple hover:underline">last seen by a signed-in member</Link>
+                    )}
                     <span>{e.hits > 1 ? `${timeAgo(e.first_seen_at)} to ${timeAgo(e.last_seen_at)}` : timeAgo(e.last_seen_at)}</span>
                     {e.resolved_at && <span>resolved {timeAgo(e.resolved_at)}</span>}
                   </p>
@@ -207,7 +218,9 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
           <li>A service going down or coming back is logged and sent to every Hub super administrator as a notification and a push; a critical one (sign-in, database, encryption keys) also by email.</li>
           <li>Security signals: failed sign-ins, requests turned away by the rate limits, scanners probing for WordPress, PHP or leaked config files, and scripts the browser blocked. Addresses are kept as a network prefix only.</li>
           <li>An attack is raised when, within 15 minutes: {RULES.map((r) => `${r.title.toLowerCase()} (${r.hits}+ events${r.addresses ? ` or ${r.addresses}+ addresses` : ""})`).join("; ")}.</li>
-          <li>Server errors are grouped by page and message. Events are kept for 90 days.</li>
+          <li>Every error a person meets in the browser is logged: error toasts, error messages that appear on the page after they do something, crashed pages and uncaught browser errors. Email addresses and phone numbers are taken out of the message first.</li>
+          <li>Every morning at 08:00 (Nairobi) a report of the last 24 hours is emailed to tech@whrdhub.org (or LOG_DIGEST_EMAILS) with a PDF copy attached. &quot;Email today&apos;s report&quot; sends it now.</li>
+          <li>Errors are grouped by page and message, with a count of how often they happened. Events are kept for 90 days.</li>
         </ul>
       </details>
     </div>

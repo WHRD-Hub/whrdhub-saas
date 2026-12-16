@@ -1,6 +1,8 @@
 import { FileText } from "lucide-react";
 import { PageShell } from "@/components/page-hero";
 import { EditableImage } from "@/components/site-edit/editable-image";
+import { getMessages } from "@/lib/i18n/server";
+import { pagesMessages } from "@/lib/i18n/messages/pages";
 import { PRESS } from "@/lib/site-content";
 
 export const metadata = {
@@ -8,13 +10,14 @@ export const metadata = {
   description: "Statements and press releases from the Women Human Rights Defenders Hub.",
 };
 
-export default function PressPage() {
+export default async function PressPage() {
+  const { press: m } = await getMessages(pagesMessages);
   return (
     <PageShell
-      eyebrow="Our work"
-      title="Press releases"
+      eyebrow={m.header.eyebrow}
+      title={m.header.title}
       accent="cyan"
-      intro="Where we stand on the issues that matter to women human rights defenders, in our own words."
+      intro={m.header.intro}
     >
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {PRESS.map((p, i) => (
@@ -32,7 +35,7 @@ export default function PressPage() {
                 <FileText className="w-3.5 h-3.5" /> {p.date}
               </span>
               <h2 className="mt-1.5 font-bold text-ink leading-snug group-hover:text-purple transition-colors">{p.title}</h2>
-              <span className="mt-auto pt-3 text-xs font-semibold text-purple">Read statement →</span>
+              <span className="mt-auto pt-3 text-xs font-semibold text-purple">{m.read}</span>
             </div>
           </a>
         ))}

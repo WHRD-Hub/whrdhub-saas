@@ -3,6 +3,8 @@ import { MapPin, ArrowUpRight } from "lucide-react";
 import { PageShell } from "@/components/page-hero";
 import { EditableImage } from "@/components/site-edit/editable-image";
 import { COUNTIES } from "@/lib/counties";
+import { getMessages } from "@/lib/i18n/server";
+import { pagesMessages } from "@/lib/i18n/messages/pages";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -11,13 +13,14 @@ export const metadata = pageMeta({
   path: "/counties",
 });
 
-export default function CountiesIndex() {
+export default async function CountiesIndex() {
+  const { counties: m } = await getMessages(pagesMessages);
   return (
     <PageShell
-      eyebrow="Our work"
-      title="County networks"
+      eyebrow={m.header.eyebrow}
+      title={m.header.title}
       accent="purple"
-      intro="Defenders organise close to home. These are the eight county networks where the Hub works today, each led by a local organisation on the ground."
+      intro={m.header.intro}
     >
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {COUNTIES.map((c) => (
@@ -38,7 +41,7 @@ export default function CountiesIndex() {
               <p className="text-xs font-bold uppercase tracking-wider text-purple-700">{c.network}</p>
               <p className="mt-1.5 text-sm text-muted line-clamp-2">{c.blurb}</p>
               <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-purple">
-                Explore network <ArrowUpRight className="w-3.5 h-3.5" />
+                {m.explore} <ArrowUpRight className="w-3.5 h-3.5" />
               </span>
             </div>
           </Link>

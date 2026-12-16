@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useMessages } from "@/lib/i18n/messages";
+import { authMessages } from "@/lib/i18n/messages/auth";
 import { createClient } from "@/lib/supabase/client";
 
 function GoogleG({ className }: { className?: string }) {
@@ -15,7 +17,8 @@ function GoogleG({ className }: { className?: string }) {
   );
 }
 
-export function GoogleButton({ next, label = "Continue with Google" }: { next?: string; label?: string }) {
+export function GoogleButton({ next, label }: { next?: string; label?: string }) {
+  const fallback = useMessages(authMessages).common.google;
   const [loading, setLoading] = useState(false);
 
   const signIn = async () => {
@@ -36,7 +39,7 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next?: 
       className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-line bg-surface px-4 h-12 text-sm font-bold text-ink hover:bg-paper transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple/30"
     >
       {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <GoogleG className="w-5 h-5" />}
-      {label}
+      {label ?? fallback}
     </button>
   );
 }

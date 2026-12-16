@@ -15,11 +15,7 @@ const Ul = ({ children }: { children: React.ReactNode }) => (
 
 export default function TermsOfUsePage() {
   return (
-    <LegalPage
-      eyebrow="Legal"
-      title="Terms of Use"
-      intro="These terms govern your use of whrdhub.org and the WHRD Hub member platform, operated by the Women Human Rights Defenders Hub (“the Hub”, “we”, “us”). By creating an account or using the site, you agree to them."
-    >
+    <LegalPage doc="terms">
       <LegalSection id="acceptance" heading="1. Acceptance of these terms">
         <p>
           By accessing this website or creating an account you confirm that you are at least 18 years

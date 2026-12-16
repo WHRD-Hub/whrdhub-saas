@@ -1,43 +1,51 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { EditableText } from "@/components/site-edit/editable-text";
+import { EditableDocument } from "@/components/site-edit/editable-document";
+import { getMessages } from "@/lib/i18n/server";
+import { legalMessages } from "@/lib/i18n/messages/legal";
 
 export const LEGAL_LAST_UPDATED = "24 August 2026";
 
-/** Shared shell + typography for the public legal pages. */
-export function LegalPage({
-  eyebrow,
-  title,
-  intro,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  intro: string;
-  children: React.ReactNode;
-}) {
+export type LegalDoc = "privacy" | "terms" | "data";
+
+/**
+ * Shared shell + typography for the public legal pages.
+ *
+ * Everything on them can be changed by a Hub super administrator in edit mode: the title,
+ * introduction and date in place, and the policy itself as a whole document (EditableDocument),
+ * per language. `children` is the policy as written in the code, shown until a version is saved.
+ */
+export async function LegalPage({ doc, children }: { doc: LegalDoc; children: React.ReactNode }) {
+  const m = await getMessages(legalMessages);
+  const page = m[doc];
   return (
     <div className="min-h-screen">
       <SiteHeader />
 
       <section className="brand-wash border-b border-line">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-          <p className="text-xs font-bold uppercase tracking-wider text-purple">{eyebrow}</p>
-          <h1 className="mt-3 text-4xl font-black text-ink leading-tight">{title}</h1>
-          <p className="mt-4 text-muted leading-relaxed">{intro}</p>
-          <p className="mt-4 text-sm text-muted">Last updated: {LEGAL_LAST_UPDATED}</p>
+          <EditableText as="p" id={`legal.${doc}.eyebrow`} className="text-xs font-bold uppercase tracking-wider text-purple">{page.eyebrow}</EditableText>
+          <EditableText as="h1" id={`legal.${doc}.title`} className="mt-3 text-4xl font-black text-ink leading-tight">{page.title}</EditableText>
+          <EditableText as="p" id={`legal.${doc}.intro`} multiline className="mt-4 text-muted leading-relaxed">{page.intro}</EditableText>
+          <p className="mt-4 text-sm text-muted">
+            {m.lastUpdated} <EditableText id={`legal.${doc}.updated`}>{LEGAL_LAST_UPDATED}</EditableText>
+          </p>
         </div>
       </section>
 
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-14">{children}</section>
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
+        <EditableDocument id={`legal.${doc}.body`}>{children}</EditableDocument>
+      </section>
 
       <section className="max-w-3xl mx-auto px-4 sm:px-6 pb-16">
         <div className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
-          Questions about this page? Email{" "}
+          {m.questions}{" "}
           <a href="mailto:info@whrdhub.org" className="text-purple-700 font-semibold hover:underline">
             info@whrdhub.org
           </a>{" "}
-          or visit our <Link href="/contact" className="text-purple-700 font-semibold hover:underline">contact page</Link>.
+          {m.orVisit} <Link href="/contact" className="text-purple-700 font-semibold hover:underline">{m.contactPage}</Link>.
         </div>
       </section>
 

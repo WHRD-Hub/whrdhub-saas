@@ -11,7 +11,9 @@ import { getFeed } from "@/lib/feed";
 import { getCurrentUser } from "@/lib/current-user";
 import { createClient } from "@/lib/supabase/server";
 import { CoverImage } from "@/components/cover-image";
-import { SITE, PILLARS, LAWLOR_QUOTE } from "@/lib/data";
+import { getMessages } from "@/lib/i18n/server";
+import { homeMessages } from "@/lib/i18n/messages/home";
+import { siteMessages } from "@/lib/i18n/messages/site";
 import { latestVideoId, HUB_VIDEOS } from "@/lib/videos";
 import { EDIT_COOKIE } from "@/lib/site-content-store";
 import { EditableText } from "@/components/site-edit/editable-text";
@@ -48,6 +50,7 @@ export default async function LandingPage() {
     redirect(user.profile?.is_hub_admin ? "/hub" : "/dashboard");
   }
 
+  const [m, site] = await Promise.all([getMessages(homeMessages), getMessages(siteMessages)]);
   const feed = await getFeed(20, user?.id);
 
   const supabase = await createClient();
@@ -79,31 +82,31 @@ export default async function LandingPage() {
           {/* LEFT — official content */}
           <div className="lg:pt-6">
             <span className="inline-flex items-center gap-2 rounded-full bg-surface border border-line px-3.5 py-1.5 text-xs font-bold text-purple">
-              <Sparkles className="w-3.5 h-3.5" /> <EditableText id="home.hero.badge">The movement, now online</EditableText>
+              <Sparkles className="w-3.5 h-3.5" /> <EditableText id="home.hero.badge">{m.heroBadge}</EditableText>
             </span>
             <h1 className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.03] text-ink">
-              <EditableText id="home.hero.title.lead">A home for women</EditableText>{" "}<EditableText id="home.hero.title.highlight" className="text-purple">human rights defenders</EditableText>{" "}<EditableText id="home.hero.title.tail">across Kenya &amp; Beyond</EditableText>
+              <EditableText id="home.hero.title.lead">{m.heroLead}</EditableText>{" "}<EditableText id="home.hero.title.highlight" className="text-purple">{m.heroHighlight}</EditableText>{" "}<EditableText id="home.hero.title.tail">{m.heroTail}</EditableText>
             </h1>
-            <EditableText as="p" id="home.hero.mission" multiline className="mt-5 text-base sm:text-lg text-muted leading-relaxed max-w-xl">{SITE.mission}</EditableText>
+            <EditableText as="p" id="home.hero.mission" multiline className="mt-5 text-base sm:text-lg text-muted leading-relaxed max-w-xl">{site.mission}</EditableText>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={user ? "/dashboard" : "/signup"} className="inline-flex items-center gap-2 rounded-xl bg-purple text-white px-5 sm:px-6 py-3.5 text-sm font-bold hover:bg-purple-600 transition shadow-sm">
-                {user ? "Go to your dashboard" : "Join the Hub"} <ArrowRight className="w-4 h-4" />
+                {user ? m.goToDashboard : m.joinHub} <ArrowRight className="w-4 h-4" />
               </Link>
               <Link href="/feed" className="inline-flex items-center gap-2 rounded-xl bg-magenta text-white px-5 sm:px-6 py-3.5 text-sm font-bold hover:brightness-95 transition shadow-sm">
-                <Sparkles className="w-4 h-4" /> Live feed
+                <Sparkles className="w-4 h-4" /> {m.liveFeed}
               </Link>
             </div>
 
             <div className="mt-8 rounded-3xl overflow-hidden border border-line shadow-xl shadow-purple/10">
-              <EditableImage id="home.hero.image" src={IMG.hero} alt="Women human rights defenders" label="Main photo at the top of the home page" className="w-full h-64 sm:h-80 object-cover" />
+              <EditableImage id="home.hero.image" src={IMG.hero} alt={m.heroImageAlt} label="Main photo at the top of the home page" className="w-full h-64 sm:h-80 object-cover" />
             </div>
           </div>
 
           {/* RIGHT — community feed (desktop only; mobile uses the toggle) */}
           <div className="hidden lg:block lg:sticky lg:top-[4.75rem]">
             <div className="flex items-center justify-between px-1 mb-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Community feed</p>
-              <Link href="/feed" className="text-xs font-semibold text-purple hover:text-purple-700">Open feed →</Link>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{m.communityFeed}</p>
+              <Link href="/feed" className="text-xs font-semibold text-purple hover:text-purple-700">{m.openFeed}</Link>
             </div>
             <div className="rounded-2xl border border-line bg-surface overflow-hidden divide-y divide-line max-h-[calc(100vh-7rem)] overflow-y-auto feed-scroll">
               <VideoCard id={latestVideoId} pinned />
@@ -115,7 +118,7 @@ export default async function LandingPage() {
                 ),
               )}
               <Link href="/feed" className="block text-center text-xs font-semibold text-purple py-3 hover:text-purple-700">
-                Open full feed →
+                {m.openFullFeed}
               </Link>
             </div>
           </div>
@@ -126,11 +129,11 @@ export default async function LandingPage() {
       <section className="bg-purple text-white">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 text-center sm:grid-cols-3 sm:px-6">
           {[
-            { k: "9", v: "County networks" },
-            { k: "6", v: "Pillars of protection" },
-            { k: "1", v: "Shared movement" },
+            { k: "9", v: m.stats[0] },
+            { k: "6", v: m.stats[1] },
+            { k: "1", v: m.stats[2] },
           ].map((s, i) => (
-            <div key={s.v}>
+            <div key={i}>
               <EditableText as="p" id={`home.stats.${i}.number`} className="text-4xl font-black">{s.k}</EditableText>
               <EditableText as="p" id={`home.stats.${i}.label`} className="text-sm text-white/80 mt-1">{s.v}</EditableText>
             </div>
@@ -141,13 +144,13 @@ export default async function LandingPage() {
       {/* ── PILLARS ──────────────────────────────────────────────── */}
       <section id="work" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20">
         <div className="max-w-2xl">
-          <EditableText as="p" id="home.pillars.eyebrow" className="text-xs font-bold uppercase tracking-wider text-magenta">What we focus on</EditableText>
-          <EditableText as="h2" id="home.pillars.title" className="mt-2 text-3xl font-black text-ink">Six pillars hold the work together</EditableText>
-          <EditableText as="p" id="home.pillars.intro" multiline className="mt-3 text-muted">From safety and wellbeing to livelihoods and femtorship, our work wraps around the whole defender.</EditableText>
+          <EditableText as="p" id="home.pillars.eyebrow" className="text-xs font-bold uppercase tracking-wider text-magenta">{m.pillarsEyebrow}</EditableText>
+          <EditableText as="h2" id="home.pillars.title" className="mt-2 text-3xl font-black text-ink">{m.pillarsTitle}</EditableText>
+          <EditableText as="p" id="home.pillars.intro" multiline className="mt-3 text-muted">{m.pillarsIntro}</EditableText>
         </div>
         <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PILLARS.map((p, i) => (
-            <div key={p.title} className={`rounded-2xl border border-line p-6 ${PILLAR_TINT[i % PILLAR_TINT.length]}`}>
+          {site.pillars.map((p, i) => (
+            <div key={i} className={`rounded-2xl border border-line p-6 ${PILLAR_TINT[i % PILLAR_TINT.length]}`}>
               <div className="w-11 h-11 rounded-xl bg-surface flex items-center justify-center text-purple font-black">{i + 1}</div>
               <EditableText as="h3" id={`home.pillars.${i}.title`} className="mt-4 font-bold text-ink text-lg">{p.title}</EditableText>
               <EditableText as="p" id={`home.pillars.${i}.body`} multiline className="mt-1.5 text-sm text-ink/70 leading-relaxed">{p.body}</EditableText>
@@ -155,7 +158,7 @@ export default async function LandingPage() {
           ))}
         </div>
         <Link href="/our-work" className="mt-8 inline-flex items-center gap-1.5 text-sm font-bold text-purple hover:text-magenta">
-          <EditableText id="home.pillars.link">Explore our work</EditableText> <ArrowRight className="w-4 h-4" />
+          <EditableText id="home.pillars.link">{m.exploreWork}</EditableText> <ArrowRight className="w-4 h-4" />
         </Link>
       </section>
 
@@ -163,18 +166,18 @@ export default async function LandingPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div className="max-w-xl">
-            <EditableText as="p" id="home.counties.eyebrow" className="text-xs font-bold uppercase tracking-wider text-purple">Our counties</EditableText>
-            <EditableText as="h2" id="home.counties.title" className="mt-2 text-3xl font-black text-ink">Networks close to home</EditableText>
-            <EditableText as="p" id="home.counties.intro" multiline className="mt-3 text-muted">These communities have always organised offline. Now they have an online home too.</EditableText>
+            <EditableText as="p" id="home.counties.eyebrow" className="text-xs font-bold uppercase tracking-wider text-purple">{m.countiesEyebrow}</EditableText>
+            <EditableText as="h2" id="home.counties.title" className="mt-2 text-3xl font-black text-ink">{m.countiesTitle}</EditableText>
+            <EditableText as="p" id="home.counties.intro" multiline className="mt-3 text-muted">{m.countiesIntro}</EditableText>
           </div>
         </div>
         <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {COUNTIES.map((c, i) => (
             <Link key={c.slug} href={`/counties/${c.slug}`} className="group relative overflow-hidden rounded-2xl border border-line p-6 h-32 flex flex-col justify-end hover:shadow-md transition-shadow"
               style={{ background: i % 3 === 0 ? "var(--purple-050)" : i % 3 === 1 ? "var(--magenta-050)" : "var(--cyan-050)" }}>
-              <MapPin className="absolute top-4 right-4 w-5 h-5 text-ink/30 group-hover:text-purple transition-colors" />
+              <MapPin className="absolute top-4 end-4 w-5 h-5 text-ink/30 group-hover:text-purple transition-colors" />
               <p className="font-black text-ink text-lg">{c.name}</p>
-              <p className="text-xs text-ink/60 flex items-center gap-1">Explore network <ArrowUpRight className="w-3 h-3" /></p>
+              <p className="text-xs text-ink/60 flex items-center gap-1">{m.exploreNetwork} <ArrowUpRight className="w-3 h-3" /></p>
             </Link>
           ))}
         </div>
@@ -186,10 +189,10 @@ export default async function LandingPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20">
             <div className="flex items-end justify-between gap-4 mb-8">
               <div>
-                <EditableText as="p" id="home.stories.eyebrow" className="text-xs font-bold uppercase tracking-wider text-magenta">Stories</EditableText>
-                <EditableText as="h2" id="home.stories.title" className="mt-2 text-3xl font-black text-ink">Voices from the movement</EditableText>
+                <EditableText as="p" id="home.stories.eyebrow" className="text-xs font-bold uppercase tracking-wider text-magenta">{m.storiesEyebrow}</EditableText>
+                <EditableText as="h2" id="home.stories.title" className="mt-2 text-3xl font-black text-ink">{m.storiesTitle}</EditableText>
               </div>
-              <Link href="/blog" className="text-sm font-bold text-purple hover:text-magenta inline-flex items-center gap-1.5">All stories <ArrowRight className="w-4 h-4" /></Link>
+              <Link href="/blog" className="text-sm font-bold text-purple hover:text-magenta inline-flex items-center gap-1.5">{m.allStories} <ArrowRight className="w-4 h-4" /></Link>
             </div>
             <div className="grid sm:grid-cols-3 gap-5">
               {stories.map((s) => (
@@ -214,13 +217,13 @@ export default async function LandingPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 grid lg:grid-cols-2 gap-6">
         <div className="rounded-3xl bg-magenta text-white p-8 lg:p-10">
           <Heart className="w-8 h-8 text-white/60" />
-          <EditableText as="p" id="home.vision.label" className="mt-4 text-xs font-bold uppercase tracking-wider text-white/85">Our vision</EditableText>
-          <EditableText as="p" id="home.vision.text" multiline className="mt-2 text-2xl font-bold leading-snug">{SITE.vision}</EditableText>
+          <EditableText as="p" id="home.vision.label" className="mt-4 text-xs font-bold uppercase tracking-wider text-white/85">{m.visionLabel}</EditableText>
+          <EditableText as="p" id="home.vision.text" multiline className="mt-2 text-2xl font-bold leading-snug">{site.vision}</EditableText>
         </div>
         <div className="rounded-3xl border border-line bg-surface p-8 lg:p-10">
-          <p className="text-lg text-ink font-medium leading-relaxed">&ldquo;<EditableText id="home.quote.text" multiline>{LAWLOR_QUOTE.text}</EditableText>&rdquo;</p>
-          <EditableText as="p" id="home.quote.who" className="mt-4 text-sm font-bold text-ink">{LAWLOR_QUOTE.who}</EditableText>
-          <EditableText as="p" id="home.quote.role" className="text-xs text-muted">{LAWLOR_QUOTE.role}</EditableText>
+          <p className="text-lg text-ink font-medium leading-relaxed">&ldquo;<EditableText id="home.quote.text" multiline>{site.quote.text}</EditableText>&rdquo;</p>
+          <EditableText as="p" id="home.quote.who" className="mt-4 text-sm font-bold text-ink">{site.quote.who}</EditableText>
+          <EditableText as="p" id="home.quote.role" className="text-xs text-muted">{site.quote.role}</EditableText>
         </div>
       </section>
 
@@ -229,14 +232,14 @@ export default async function LandingPage() {
         <div className="relative overflow-hidden rounded-3xl bg-purple text-white p-10 lg:p-14 text-center">
           <div className="absolute inset-0 opacity-10 bg-no-repeat bg-center bg-contain" style={{ backgroundImage: `url(${IMG.artwork})` }} aria-hidden />
           <div className="relative">
-            <EditableText as="h2" id="home.cta.title" className="text-3xl lg:text-4xl font-black">Add your voice to the movement</EditableText>
-            <EditableText as="p" id="home.cta.text" multiline className="mt-3 text-white/80 max-w-xl mx-auto">Join your county network, share your work, and grow through femtorship.</EditableText>
+            <EditableText as="h2" id="home.cta.title" className="text-3xl lg:text-4xl font-black">{m.ctaTitle}</EditableText>
+            <EditableText as="p" id="home.cta.text" multiline className="mt-3 text-white/80 max-w-xl mx-auto">{m.ctaText}</EditableText>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link href={user ? "/dashboard" : "/signup"} className="inline-flex items-center gap-2 rounded-xl bg-white text-purple-700 px-6 py-3.5 text-sm font-bold hover:bg-white/90">
-                {user ? "Go to dashboard" : "Join the Hub"} <ArrowRight className="w-4 h-4" />
+                {user ? m.goToDashboardShort : m.joinHub} <ArrowRight className="w-4 h-4" />
               </Link>
               <Link href="/feed" className="inline-flex items-center gap-2 rounded-xl border border-white/40 px-6 py-3.5 text-sm font-bold hover:bg-white/10">
-                <Sparkles className="w-4 h-4" /> Live feed
+                <Sparkles className="w-4 h-4" /> {m.liveFeed}
               </Link>
             </div>
           </div>

@@ -47,4 +47,9 @@ export interface NavItem {
    * does not. The sidebar always uses the full label.
    */
   shortLabel?: string;
+  /**
+   * A dropdown of choices under this item, such as which public page to edit. The item then
+   * opens the list instead of going anywhere itself; `href` is used when the sidebar is collapsed.
+   */
+  children?: { label: string; href: string; hint?: string }[];
 }

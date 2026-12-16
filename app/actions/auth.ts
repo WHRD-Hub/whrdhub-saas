@@ -10,7 +10,11 @@ import { toFailure } from "@/lib/supabase/compat";
 import { generateUsername } from "@/lib/anonymous-username";
 import { safeNext, DEFAULT_NEXT } from "@/lib/safe-next";
 import { isStaffProfile, STAFF_HOME } from "@/lib/staff-landing";
-import { actionIp, rateLimit, tooMany } from "@/lib/rate-limit";
+import { actionIp, rateLimit } from "@/lib/rate-limit";
+import { getMessages } from "@/lib/i18n/server";
+import { authMessages, type AuthMessages } from "@/lib/i18n/messages/auth";
+
+type AuthErrors = AuthMessages["errors"];
 import { noteSecurity } from "@/lib/monitoring/security";
 import { shortHash } from "@/lib/monitoring/events";
 
@@ -43,6 +47,8 @@ const PLACEHOLDER_DOMAIN = "@whrdhub.local";
 
 export interface AuthState {
   error?: string;
+  /** The reset request ran out: the page offers a new code. */
+  expired?: boolean;
   /** Sign-up only: the account exists but the address needs confirming. */
   checkEmail?: boolean;
   /** Anonymous sign-up only: the generated username, shown once so it can be written down. */
@@ -62,43 +68,44 @@ export interface AuthState {
  * perfectly correct being told it is wrong, for ever, with no way to work out
  * why. Sign-up already reveals the same fact, so nothing is lost by saying it.
  */
-function readableError(code: string | undefined, message: string, status?: number): string {
+function readableError(e: AuthErrors, code: string | undefined, message: string, status?: number): string {
   // The backend refuses service outright (402) when the hosting plan's quota is
   // spent. Its message names the plan and the meter, which is nothing a visitor
   // can act on and not something to publish, so say only that the service is down.
   if (status === 402) {
-    return "The platform is temporarily unavailable. Please try again later. If you are reporting urgently, contact the Hub directly.";
+    return e.unavailable;
   }
   switch (code) {
     case "invalid_credentials":
-      return "Those details did not match an account. Check the email and password and try again.";
+      return e.invalidCredentials;
     case "email_not_confirmed":
-      return "Your email address has not been confirmed yet. Check your inbox for the confirmation link.";
+      return e.notConfirmed;
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
-      return "Too many attempts just now. Please wait a minute and try again.";
+      return e.rateLimited;
     case "user_banned":
-      return "This account is not available. Contact the Hub if you think that is a mistake.";
+      return e.banned;
     case "same_password":
-      return "That is your current password. Choose a different one.";
+      return e.samePassword;
     case "weak_password":
-      return "Please choose a longer password — at least eight characters.";
+      return e.weakPassword;
     case "user_already_exists":
-      return "There is already an account with that email. Try signing in instead.";
+      return e.exists;
     case "validation_failed":
-      return "Please enter a valid email address.";
+      return e.invalidEmail;
     default:
-      return message || "Something went wrong. Please try again.";
+      return message || e.generic;
   }
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const e = (await getMessages(authMessages)).errors;
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const next = safeNext(formData.get("next"));
 
   if (!email || !password) {
-    return { error: "Enter your email and password." };
+    return { error: e.enterEmailPassword };
   }
 
   // Guessing passwords: 8 tries per address and 40 per network every 15 minutes.
@@ -107,7 +114,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     rateLimit(`signin:${ip}:${email.toLowerCase()}`, 900, 8),
     rateLimit(`signin-ip:${ip}`, 900, 40),
   ]);
-  if (!byAccount.ok || !byNetwork.ok) return { error: tooMany(Math.max(byAccount.retryAfter, byNetwork.retryAfter)) };
+  if (!byAccount.ok || !byNetwork.ok) return { error: e.tooMany(Math.max(byAccount.retryAfter, byNetwork.retryAfter)) };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -117,7 +124,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     if ((error.status ?? 400) < 500) {
       await noteSecurity("sign-in", "Failed sign-in", ip, { bucket: "password", account: shortHash(email.toLowerCase()) }, "info");
     }
-    return { error: readableError(error.code, error.message, error.status) };
+    return { error: readableError(e, error.code, error.message, error.status) };
   }
 
   // Staff land in the console, not on the member dashboard. Sending an admin to
@@ -144,6 +151,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const e = (await getMessages(authMessages)).errors;
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("fullName") ?? "").trim();
@@ -151,19 +159,19 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const kind = formData.get("accountKind") === "reporter" ? "reporter" : "member";
 
   if (!email || !password) {
-    return { error: "Enter your email and a password." };
+    return { error: e.enterEmailAndPassword };
   }
   if (kind === "member" && !fullName) {
-    return { error: "Tell us your name so the community knows who you are." };
+    return { error: e.needName };
   }
   if (password.length < 8) {
-    return { error: "Please choose a password of at least eight characters." };
+    return { error: e.shortPassword };
   }
   if (email.toLowerCase().endsWith(PLACEHOLDER_DOMAIN)) {
-    return { error: "Please enter a valid email address." };
+    return { error: e.invalidEmail };
   }
   const signup = await rateLimit(`signup:${await actionIp()}`, 3600, 10);
-  if (!signup.ok) return { error: tooMany(signup.retryAfter) };
+  if (!signup.ok) return { error: e.tooMany(signup.retryAfter) };
 
   let userId: string | undefined;
   try {
@@ -174,14 +182,14 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     });
     if (error) {
       const f = toFailure(error);
-      return { error: readableError(f?.code, f?.message ?? "", f?.status) };
+      return { error: readableError(e, f?.code, f?.message ?? "", f?.status) };
     }
     userId = (data as { user?: { id: string } } | null)?.user?.id;
-  } catch (e) {
-    const f = toFailure(e);
-    return { error: readableError(f?.code, f?.message ?? "", f?.status) };
+  } catch (thrown) {
+    const f = toFailure(thrown);
+    return { error: readableError(e, f?.code, f?.message ?? "", f?.status) };
   }
-  if (!userId) return { error: "Something went wrong. Please try again." };
+  if (!userId) return { error: e.generic };
 
   // Create the profile. Roles are never taken from here: the handle_new_user
   // trigger decides user_type itself and only reads the kind of account being joined.
@@ -206,13 +214,14 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
  * created here, so they are already signed in when they continue.
  */
 export async function signUpAnonymous(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const e = (await getMessages(authMessages)).errors;
   const password = String(formData.get("password") ?? "");
   if (password.length < 8) {
-    return { error: "Please choose a password of at least eight characters." };
+    return { error: e.shortPassword };
   }
 
   const anon = await rateLimit(`anon-signup:${await actionIp()}`, 3600, 10);
-  if (!anon.ok) return { error: tooMany(anon.retryAfter) };
+  if (!anon.ok) return { error: e.tooMany(anon.retryAfter) };
 
   const username = generateUsername();
   const email = `${username}${PLACEHOLDER_DOMAIN}`;
@@ -225,13 +234,13 @@ export async function signUpAnonymous(_prev: AuthState, formData: FormData): Pro
     user_metadata: { username, is_anonymous: true, account_kind: "anonymous" },
   });
   if (createError) {
-    return { error: "Could not create your account just now. Please try again." };
+    return { error: e.anonFailed };
   }
 
   const supabase = await createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
   if (signInError) {
-    return { error: "Your account was created, but signing in failed. Log in with your username and password." };
+    return { error: e.anonSignInFailed };
   }
 
   revalidatePath("/", "layout");
@@ -287,13 +296,14 @@ export async function requestPasswordReset(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
+  const e = (await getMessages(authMessages)).errors;
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email) return { error: "Enter the email address for your account." };
+  if (!email) return { error: e.enterResetEmail };
 
   // Five requests an hour per network and three per address, so the form cannot be used to flood someone's inbox.
   const ip = await actionIp();
   const [reqIp, reqMail] = await Promise.all([rateLimit(`reset-ip:${ip}`, 3600, 5), rateLimit(`reset:${email}`, 3600, 3)]);
-  if (!reqIp.ok || !reqMail.ok) return { error: tooMany(Math.max(reqIp.retryAfter, reqMail.retryAfter)) };
+  if (!reqIp.ok || !reqMail.ok) return { error: e.tooMany(Math.max(reqIp.retryAfter, reqMail.retryAfter)) };
 
   // A code is only sent to an address that already has an account here.
   // Asking the sign-in service for a code for an unknown address would create
@@ -334,6 +344,7 @@ export async function updatePassword(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
+  const e = (await getMessages(authMessages)).errors;
   const code = String(formData.get("code") ?? "").replace(/\s+/g, "");
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
@@ -341,23 +352,23 @@ export async function updatePassword(
   const email = jar.get(RESET_COOKIE)?.value ?? "";
 
   if (!email) {
-    return { error: "This reset request has expired. Request a new code and try again." };
+    return { error: e.expired, expired: true };
   }
   if (!/^\d{6}$/.test(code)) {
-    return { error: "Enter the six-digit code from the email." };
+    return { error: e.enterCode };
   }
   if (password.length < 8) {
-    return { error: "Please choose a password of at least eight characters." };
+    return { error: e.shortPassword };
   }
   if (password !== confirm) {
-    return { error: "The two passwords do not match." };
+    return { error: e.mismatch };
   }
 
   // Guessing codes: ten tries per address every fifteen minutes.
   const tries = await rateLimit(`reset-code:${email}`, 900, 10);
-  if (!tries.ok) return { error: tooMany(tries.retryAfter) };
+  if (!tries.ok) return { error: e.tooMany(tries.retryAfter) };
 
-  const wrongCode = "That code is not right, or it has expired. Check it, or request a new code.";
+  const wrongCode = e.wrongCode;
   const admin = createAdminClient();
   const { data: known } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
   if (!known) return { error: wrongCode };
@@ -376,7 +387,7 @@ export async function updatePassword(
 
   // Sets the password and ends every session, including the one the code just opened.
   const { error } = await admin.auth.admin.updateUserById(userId, { email, password });
-  if (error) return { error: "Could not save the new password just now. Please try again." };
+  if (error) return { error: e.saveFailed };
 
   jar.delete(RESET_COOKIE);
 

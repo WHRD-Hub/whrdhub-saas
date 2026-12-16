@@ -5,6 +5,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
 import { timeAgo } from "@/lib/utils";
 import { pageMeta } from "@/lib/seo";
+import { getMessages } from "@/lib/i18n/server";
+import { libraryMessages } from "@/lib/i18n/messages/library";
 import { CoverImage } from "@/components/cover-image";
 
 export const metadata = pageMeta({
@@ -14,6 +16,7 @@ export const metadata = pageMeta({
 });
 
 export default async function BlogIndex() {
+  const { blog: m } = await getMessages(libraryMessages);
   const supabase = await createClient();
   const { data: blogs } = await supabase
     .from("blogs")
@@ -29,18 +32,17 @@ export default async function BlogIndex() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
         <header className="mb-8">
           <p className="text-xs font-bold uppercase tracking-wider text-magenta flex items-center gap-1.5">
-            <BookOpen className="w-4 h-4" /> Stories
+            <BookOpen className="w-4 h-4" /> {m.eyebrow}
           </p>
-          <h1 className="mt-2 text-3xl font-black text-ink">Voices from the movement</h1>
+          <h1 className="mt-2 text-3xl font-black text-ink">{m.title}</h1>
           <p className="mt-2 text-muted max-w-2xl">
-            Long-form stories and updates from defenders and county networks. Every story is reviewed
-            by the Hub before it is published.
+            {m.intro}
           </p>
         </header>
 
         {list.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center text-muted">
-            No stories published yet. Check back soon.
+            {m.empty}
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 gap-5">

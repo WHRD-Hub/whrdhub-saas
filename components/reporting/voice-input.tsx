@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const noSubscribe = () => () => {};
+const canRecordHere = () => "MediaRecorder" in window && !!navigator.mediaDevices;
 import { Mic, MicOff, Square, Trash2, AudioLines } from "lucide-react";
 import { useSpeechToText } from "@/lib/use-speech-to-text";
 
@@ -92,7 +95,9 @@ export function VoiceInput({
   const stopRecording = () => { try { recRef.current?.stop(); } catch { /* already stopped */ } };
   const clear = () => { setUrl(null); onRecording(null); };
 
-  const canRecord = typeof window !== "undefined" && "MediaRecorder" in window && !!navigator.mediaDevices;
+  // The server renders "cannot record"; the browser decides after hydrating. Deciding during the
+  // first render made the report form fail to hydrate (found by the platform log on 30 Nov 2026).
+  const canRecord = useSyncExternalStore(noSubscribe, canRecordHere, () => false);
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
 

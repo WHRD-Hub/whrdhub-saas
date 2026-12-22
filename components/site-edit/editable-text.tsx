@@ -3,6 +3,7 @@
 import { useRef, useState, type ElementType, type ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
 import { useSiteContent } from "./site-content-provider";
+import { useLanguage } from "@/lib/i18n/context";
 
 /**
  * A piece of wording on a public page that a Hub super administrator can change
@@ -12,6 +13,10 @@ import { useSiteContent } from "./site-content-provider";
  * In edit mode the text is typed over directly. Enter finishes a heading (or adds
  * a line break with `multiline`), Escape undoes, and clearing it completely puts
  * the page's own wording back.
+ *
+ * Wording is kept per language. `children` is already the page's wording in the visitor's
+ * language; an edit made while reading Swahili is saved as "<id>.sw" and only changes the
+ * Swahili page. English edits keep the plain id, so edits made before languages existed stay.
  */
 export function EditableText({
   id,
@@ -27,7 +32,9 @@ export function EditableText({
   children: ReactNode;
 }) {
   const { valueFor, editing, save, isPending } = useSiteContent();
-  const override = valueFor(id);
+  const { language } = useLanguage();
+  const key = language === "en" ? id : `${id}.${language}`;
+  const override = valueFor(key);
   const content = override ?? children;
   const before = useRef("");
   // Remount after each save: the browser has already changed the text in place,
@@ -43,7 +50,7 @@ export function EditableText({
     );
   }
 
-  const changed = isPending(id);
+  const changed = isPending(key);
   const editStyle =
     "rounded-[3px] outline-dashed outline-2 outline-offset-4 cursor-text transition-[outline-color] " +
     (changed ? "outline-magenta/70 hover:outline-magenta focus:outline-magenta" : "outline-purple/35 hover:outline-purple focus:outline-purple");
@@ -58,7 +65,7 @@ export function EditableText({
       spellCheck
       role="textbox"
       aria-multiline={multiline}
-      aria-label={`Edit text: ${id}`}
+      aria-label={`Edit text: ${key}`}
       title={changed ? "Changed, not yet published" : "Click to edit"}
       onClick={(e: React.MouseEvent) => e.preventDefault() /* inside a link, edit rather than navigate */}
       onFocus={(e: React.FocusEvent<HTMLElement>) => {
@@ -83,7 +90,7 @@ export function EditableText({
         const text = el.innerText.replace(/ /g, " ");
         if (text === before.current) return;
         const value = text.trim() ? text : null;
-        const res = await save(id, "text", value);
+        const res = await save(key, "text", value);
         if (!res.ok) {
           toast.error(res.error);
           el.innerText = before.current;

@@ -23,6 +23,8 @@ export function Pill({
 }) {
   return (
     <span
+      // A status label, not an error message (components/monitoring/error-watcher.tsx).
+      data-no-error-log
       className={cn(
         "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
         tones[tone],

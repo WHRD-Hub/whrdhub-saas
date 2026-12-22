@@ -26,6 +26,8 @@ export interface Mail {
   html: string;
   /** Plain-text alternative. Some clients show it, and spam filters read it. */
   text: string;
+  /** Files to attach, such as the PDF copy of the daily logs report. */
+  attachments?: { filename: string; content: Uint8Array; type: string }[];
 }
 
 export async function sendMail(mail: Mail): Promise<{ ok: boolean; error?: string }> {
@@ -51,10 +53,20 @@ export async function sendMail(mail: Mail): Promise<{ ok: boolean; error?: strin
         subject: mail.subject,
         html: mail.html,
         text: mail.text,
-        category: "transactional",
+        category: mail.attachments?.length ? "report" : "transactional",
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map((a) => ({
+                filename: a.filename,
+                type: a.type,
+                disposition: "attachment",
+                content: Buffer.from(a.content).toString("base64"),
+              })),
+            }
+          : {}),
       }),
-      // A sign-in must not hang behind an unreachable mail provider.
-      signal: AbortSignal.timeout(8000),
+      // A sign-in must not hang behind an unreachable mail provider; a report with a file may take longer.
+      signal: AbortSignal.timeout(mail.attachments?.length ? 25000 : 8000),
     });
 
     if (!res.ok) {

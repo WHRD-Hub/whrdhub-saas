@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth/server";
+import { devicesFor } from "@/lib/auth/session-device";
 
 /**
  * "Where you are signed in", for the profile page.
@@ -39,18 +40,26 @@ const iso = (d: string | Date) => new Date(d).toISOString();
 export async function listSessions(): Promise<DeviceSession[]> {
   try {
     const { list, currentId } = await rawSessions();
+    // Sign-in runs on the server, so the sign-in service records the server ("node") as the
+    // device. What the visitor's own browser said is kept by lib/auth/session-device.ts.
+    const real = await devicesFor(list.map((s) => s.token));
     return list
       .map((s) => ({
         id: s.id,
         created_at: iso(s.createdAt),
         refreshed_at: iso(s.updatedAt),
-        user_agent: s.userAgent ?? null,
-        ip: s.ipAddress ?? null,
+        user_agent: real.get(s.token)?.user_agent ?? (s.userAgent === "node" ? null : s.userAgent ?? null),
+        ip: real.get(s.token)?.ip ?? (s.userAgent === "node" ? null : s.ipAddress ?? null),
         is_current: s.id === currentId,
       }))
       .sort((a, b) => Number(b.is_current) - Number(a.is_current) || b.refreshed_at.localeCompare(a.refreshed_at));
   } catch (e) {
-    console.error("[sessions] could not list", (e as Error).message);
+    const message = (e as Error).message;
+    // The session ended while the page was rendering (signed out, or the account was just
+    // deleted): the sign-in library then tries to clear cookies, which a page render cannot do.
+    // Nothing to list and nothing broken.
+    if (/Cookies can only be modified/.test(message)) return [];
+    console.error("[sessions] could not list", message);
     return [];
   }
 }

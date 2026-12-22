@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, RefreshCw } from "lucide-react";
-import { resolveEvent, runChecksNow } from "@/app/actions/logs";
+import { Check, Loader2, Mail, RefreshCw } from "lucide-react";
+import { emailDigestNow, resolveEvent, runChecksNow } from "@/app/actions/logs";
 
 export function RunChecksButton() {
   const router = useRouter();
@@ -43,5 +43,28 @@ export function ResolveButton({ id }: { id: number }) {
     >
       {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Resolve
     </button>
+  );
+}
+
+export function EmailDigestButton() {
+  const [pending, start] = useTransition();
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <div className="flex items-center gap-2">
+      {note && <span className={note.ok ? "text-xs text-emerald-700" : "text-xs text-rose-600"}>{note.text}</span>}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => start(async () => {
+          setNote(null);
+          const res = await emailDigestNow();
+          setNote(res.error ? { ok: false, text: res.error } : { ok: true, text: "Sent, with the PDF attached." });
+        })}
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:bg-purple-050 disabled:opacity-50"
+      >
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+        {pending ? "Sending" : "Email today's report"}
+      </button>
+    </div>
   );
 }

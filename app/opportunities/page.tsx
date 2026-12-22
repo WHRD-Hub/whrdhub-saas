@@ -1,6 +1,8 @@
 import { Briefcase, ArrowRight } from "lucide-react";
 import { PageShell } from "@/components/page-hero";
 import { EditableImage } from "@/components/site-edit/editable-image";
+import { getMessages } from "@/lib/i18n/server";
+import { pagesMessages } from "@/lib/i18n/messages/pages";
 import { OPPORTUNITIES } from "@/lib/site-content";
 
 export const metadata = {
@@ -8,13 +10,14 @@ export const metadata = {
   description: "Opportunities to work and volunteer with the Women Human Rights Defenders Hub.",
 };
 
-export default function OpportunitiesPage() {
+export default async function OpportunitiesPage() {
+  const { opportunities: m } = await getMessages(pagesMessages);
   return (
     <PageShell
-      eyebrow="Get involved"
-      title="Opportunities"
+      eyebrow={m.header.eyebrow}
+      title={m.header.title}
       accent="purple"
-      intro="Calls for partners, expressions of interest, and ways to work with the Hub. New opportunities are posted here as they open."
+      intro={m.header.intro}
     >
       <div className="grid sm:grid-cols-2 gap-6">
         {OPPORTUNITIES.map((o, i) => (
@@ -29,7 +32,7 @@ export default function OpportunitiesPage() {
               <h2 className="mt-2 font-bold text-ink leading-snug">{o.title}</h2>
               <p className="mt-1.5 text-sm text-muted">{o.blurb}</p>
               <a href="/contact" className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-bold text-purple">
-                Express interest <ArrowRight className="w-3.5 h-3.5" />
+                {m.express} <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>
@@ -37,13 +40,12 @@ export default function OpportunitiesPage() {
       </div>
 
       <div className="mt-14 rounded-3xl bg-magenta text-white p-10 text-center">
-        <h2 className="text-2xl font-black">Volunteer or intern with the Hub</h2>
+        <h2 className="text-2xl font-black">{m.volunteerTitle}</h2>
         <p className="mt-3 text-white/85 max-w-xl mx-auto">
-          Bring your skills to the movement. We welcome volunteers and interns who want to support
-          women human rights defenders.
+          {m.volunteerText}
         </p>
         <a href="/contact" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white text-magenta-700 px-6 py-3.5 text-sm font-bold hover:bg-white/90">
-          Get in touch <ArrowRight className="w-4 h-4" />
+          {m.getInTouch} <ArrowRight className="w-4 h-4" />
         </a>
       </div>
     </PageShell>

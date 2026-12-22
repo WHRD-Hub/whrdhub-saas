@@ -60,8 +60,10 @@ export async function POST(req: Request) {
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
+    // Members read this, so it says what to do rather than which setting is missing.
+    console.error("[chat] OPENROUTER_API_KEY is not set");
     return NextResponse.json(
-      { error: "Chat is not configured. Set OPENROUTER_API_KEY." },
+      { error: "The assistant is not available right now. If you need help urgently, report an incident or use the numbers on the Contact page." },
       { status: 503 },
     );
   }

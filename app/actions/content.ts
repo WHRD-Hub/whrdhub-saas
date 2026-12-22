@@ -213,8 +213,10 @@ export async function reviewContent(
       // published_at is set by the DB trigger on approval
     })
     .eq("id", id)
-    .select("author_id, title, body, slug")
-    .single();
+    // Posts have no title or slug; asking for them made the whole update fail, so a post
+    // could never be approved (found by the end-to-end checks, 30 Nov 2026).
+    .select((kind === "blog" ? "author_id, title, body, slug" : "author_id, body") as string)
+    .single<{ author_id: string | null; title?: string; body?: string; slug?: string }>();
   if (error) return { error: error.message };
   await logAudit(kind, id, decision, notes);
 
@@ -226,7 +228,7 @@ export async function reviewContent(
       await notifyUser(authorId, "content_published", `Your ${kind} is live`, `"${label}" has been published to the feed.`,
         kind === "blog" ? `/blog/${row?.slug}` : "/feed", kind, id);
     } else {
-      await notifyUser(authorId, "content_declined", `Your ${kind} was not approved`, notes || `"${label}" was reviewed and not published.`, "/profile", kind, id);
+      await notifyUser(authorId, "content_declined", `Your ${kind} was not approved`, notes || `"${label}" was reviewed and not published.`, `/profile?section=activity&tab=${kind === "blog" ? "stories" : "posts"}`, kind, id);
     }
   }
 

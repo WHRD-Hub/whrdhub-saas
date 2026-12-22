@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Eye, EyeOff, Shield, AlertCircle, Link as LinkIcon,
@@ -84,12 +84,14 @@ function Card({ title, subtitle, children }: {
 }
 
 // ─── field wrapper ────────────────────────────────────────────────────────────
-let _fieldId = 0;
 function Field({ label, hint, required, error, children, id: idProp }: {
   label?: React.ReactNode; hint?: string; required?: boolean;
   error?: string; children: React.ReactNode; id?: string;
 }) {
-  const id = idProp ?? `field-${++_fieldId}`;
+  // useId gives the server and the browser the same id; a module counter did not, so the
+  // report form failed to hydrate (found by the platform log on 30 Nov 2026).
+  const generated = useId();
+  const id = idProp ?? `field-${generated}`;
   const errorId = `${id}-error`;
   const hintId  = `${id}-hint`;
   return (

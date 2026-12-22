@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   User, Heart, Activity, Shield, Eye, Loader2, Trash2, FileText, BookOpen, ExternalLink, ShieldCheck,
@@ -213,7 +213,9 @@ function ProfileSection({ profile, counties, reporterOnly }: { profile: Prof; co
 
 function ActivitySection({ posts, blogs, reacted }: { posts: Content[]; blogs: Content[]; reacted: { id: string; body: string; is_hub: boolean; status: string }[] }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"posts" | "stories" | "supported">("posts");
+  // ?tab=stories opens on that list, so "your story was not approved" lands on the story.
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<"posts" | "stories" | "supported">(asked === "stories" || asked === "supported" ? asked : "posts");
   const [busy, setBusy] = useState<string | null>(null);
 
   const del = async (kind: "post" | "blog", id: string) => {

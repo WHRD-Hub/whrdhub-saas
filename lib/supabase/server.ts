@@ -92,6 +92,9 @@ export async function createClient() {
         if (error || !user) {
           return { data: { user: null, session: null }, error: toFailure(error ?? { code: "INVALID_EMAIL_OR_PASSWORD" }) };
         }
+        // The sign-in service sees this server, not the visitor's browser; record the real one.
+        const { rememberDevice } = await import("@/lib/auth/session-device");
+        await rememberDevice((data as { token?: string } | null)?.token, user.id);
         return { data: { user, session: { user } }, error: null };
       } catch (e) {
         return { data: { user: null, session: null }, error: toFailure(e) };

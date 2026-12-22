@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getReportingAccess } from "@/lib/reporting-access";
+import { redirect } from "next/navigation";
 import { LinkageGraph, type County, type Service, type Edge } from "@/components/reporting/linkages/linkage-graph";
 
 export const metadata = { title: "Referral Linkages - WHRD Hub" };
@@ -12,6 +14,8 @@ interface Row {
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
 export default async function LinkagesPage() {
+  // Reporting administrators only (as the sidebar shows it); a responder is sent back to the console.
+  if (!(await getReportingAccess())?.canAdminister) redirect("/hub/reporting");
   // Access is enforced by app/hub/reporting/layout.tsx.
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

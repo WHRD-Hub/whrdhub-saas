@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Briefcase, Phone, Mail, Globe, LifeBuoy } from "lucide-react";
 import { AddServiceForm } from "@/components/reporting/admin/add-service-form";
+import { getReportingAccess } from "@/lib/reporting-access";
+import { redirect } from "next/navigation";
 import { Pill } from "@/components/ui/pill";
 
 const CATEGORY_TONE: Record<string, "purple" | "cyan" | "magenta" | "green" | "amber" | "slate"> = {
@@ -82,7 +84,9 @@ async function ServicesList() {
   );
 }
 
-export default function AdminServicesPage() {
+export default async function AdminServicesPage() {
+  // Reporting administrators only (as the sidebar shows it); a responder is sent back to the console.
+  if (!(await getReportingAccess())?.canAdminister) redirect("/hub/reporting");
   return (
     <div className="space-y-6">
       <div>

@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ReportsCharts } from "@/components/reporting/admin/reports-charts";
 import { BarChart2 } from "lucide-react";
+import { getReportingAccess } from "@/lib/reporting-access";
+import { redirect } from "next/navigation";
 import { openReports } from "@/lib/report-crypto";
 
 async function AnalyticsContent() {
@@ -128,7 +130,9 @@ async function AnalyticsContent() {
   );
 }
 
-export default function AnalyticsPage() {
+export default async function AnalyticsPage() {
+  // Reporting administrators only (as the sidebar shows it); a responder is sent back to the console.
+  if (!(await getReportingAccess())?.canAdminister) redirect("/hub/reporting");
   return (
     <Suspense fallback={
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

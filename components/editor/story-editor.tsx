@@ -47,13 +47,13 @@ export function StoryEditor({
     const res = await updateOwnBlog(id, { title, excerpt, body, cover_image_url: cover[0]?.url ?? null }, { submit });
     setBusy(null);
     if (res?.error) { setError(res.error); return; }
-    if (submit) { router.push("/profile"); router.refresh(); }
+    if (submit) { router.push("/profile?section=activity&tab=stories"); router.refresh(); }
     else { setMsg("Draft saved."); router.refresh(); }
   };
 
   return (
     <div className="max-w-3xl space-y-4">
-      <Link href="/profile" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="w-4 h-4" /> My activity</Link>
+      <Link href="/profile?section=activity&tab=stories" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="w-4 h-4" /> My activity</Link>
 
       <div className={cn("rounded-xl border px-4 py-3 flex items-center gap-3", state.cls)}>
         <StateIcon className="w-5 h-5 shrink-0" />

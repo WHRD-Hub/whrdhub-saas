@@ -40,7 +40,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     .filter(Boolean) as { id: string; body: string; is_hub: boolean; status: string }[];
 
   const networks = (memberships ?? []).length === 0 ? (
-    <div>
+    <div key="networks">
       <p className="text-sm text-muted">
         You are not part of a county network yet. Joining one lets you post to the feed and publish stories. Your reports stay private either way.
       </p>
@@ -49,7 +49,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </Link>
     </div>
   ) : (
-    <ul className="divide-y divide-line">
+    <ul key="networks" className="divide-y divide-line">
       {(memberships ?? []).map((m) => {
         const org = Array.isArray(m.organizations) ? m.organizations[0] : m.organizations;
         const status = (m.status as keyof typeof STATUS_TONE) ?? "approved";
@@ -91,11 +91,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       networks={networks}
       // Streamed on its own: it reads auth.sessions through an RPC and should not hold up the rest of the page.
       devices={
-        <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-purple-050/70" />}>
+        <Suspense key="devices" fallback={<div className="h-40 animate-pulse rounded-2xl bg-purple-050/70" />}>
           <DeviceList />
         </Suspense>
       }
-      deleteAccount={<DeleteAccount email={user?.email} />}
+      // Keyed: each sits beside a card in the client component, and React warns about unkeyed siblings from the server.
+      deleteAccount={<DeleteAccount key="delete-account" email={user?.email} />}
     />
   );
 }

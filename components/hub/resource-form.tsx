@@ -95,7 +95,9 @@ function Toggle({
  */
 export function ResourceForm({ item }: { item?: ResourceItem }) {
   const router = useRouter();
-  const editing = !!item;
+  // Set once a new document has been saved but the form stayed open (see save()).
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const editing = !!item || !!createdId;
   const [d, setD] = useState<Draft>(item ? fromItem(item) : blank);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,9 +131,10 @@ export function ResourceForm({ item }: { item?: ResourceItem }) {
       published: d.published,
       sort_order: Number(d.sort_order) || 0,
     };
-    const res = (editing && item
-      ? await updateResource(item.id, payload)
-      : await createResource(payload)) as { error?: string; warnings?: string[] };
+    const savedId = item?.id ?? createdId;
+    const res = (savedId
+      ? await updateResource(savedId, payload)
+      : await createResource(payload)) as { error?: string; warnings?: string[]; id?: string };
     setBusy(null);
     if (res?.error) {
       setError(res.error);
@@ -142,6 +145,9 @@ export function ResourceForm({ item }: { item?: ResourceItem }) {
     if (notes.length) {
       setWarnings(notes);
       setMsg("Saved. Some files are still hosted elsewhere — see below.");
+      // The form stays open to show this. A new document now exists, so pressing the button
+      // again must save changes to it, not add a second copy.
+      if (res.id) setCreatedId(res.id);
       router.refresh();
       return;
     }
@@ -150,10 +156,11 @@ export function ResourceForm({ item }: { item?: ResourceItem }) {
   };
 
   const remove = async () => {
-    if (!item) return;
+    const id = item?.id ?? createdId;
+    if (!id) return;
     setBusy("delete");
     setError(null);
-    const res = (await deleteResource(item.id)) as { error?: string };
+    const res = (await deleteResource(id)) as { error?: string };
     setBusy(null);
     if (res?.error) {
       setError(res.error);

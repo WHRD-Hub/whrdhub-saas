@@ -9,6 +9,9 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { Input, Label } from "@/components/ui/field";
 import { signIn, type AuthState } from "@/app/actions/auth";
 import { safeNext } from "@/lib/safe-next";
+import { useMessages } from "@/lib/i18n/messages";
+import { authMessages } from "@/lib/i18n/messages/auth";
+
 
 function LoginForm() {
   const params = useSearchParams();
@@ -17,37 +20,37 @@ function LoginForm() {
   const next = safeNext(params.get("next"));
 
   const justReset = params.get("reset") === "1";
+  const { login: t, common: c } = useMessages(authMessages);
 
   const [state, formAction, pending] = useActionState<AuthState, FormData>(signIn, {
-    error: params.get("error") ? "Sign in failed. Please try again." : undefined,
+    error: params.get("error") ? t.failed : undefined,
   });
 
   return (
     <AuthShell
-      heading="Welcome back"
-      sub="Sign in to your Hub account"
+      heading={t.heading}
+      sub={t.sub}
       footer={
         <>
-          New here?{" "}
+          {t.newHere}{" "}
           <Link href="/signup" className="font-bold text-purple-700">
-            Create an account
+            {t.createAccount}
           </Link>
         </>
       }
     >
       {justReset && (
         <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
-          Your password has been changed. Sign in with the new one.
+          {t.resetDone}
         </p>
       )}
       {!justReset && (
         <p className="mb-4 rounded-xl border border-line bg-paper px-3 py-2.5 text-xs leading-relaxed text-muted">
-          We have moved to a new sign-in system. If you joined with an email and password before
-          November 2026, set a new password once using{" "}
+          {t.moved}{" "}
           <Link href="/forgot-password" className="font-semibold text-purple-700">
-            Forgotten it?
+            {t.forgotten}
           </Link>{" "}
-          Google sign-in works as before.
+          {t.movedGoogle}
         </p>
       )}
 
@@ -55,7 +58,7 @@ function LoginForm() {
 
       <div className="my-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-line" />
-        <span className="text-xs text-muted">or with email</span>
+        <span className="text-xs text-muted">{c.orWithEmail}</span>
         <span className="h-px flex-1 bg-line" />
       </div>
 
@@ -68,24 +71,24 @@ function LoginForm() {
         <input type="hidden" name="next" value={next} />
 
         <div>
-          <Label htmlFor="email">Email address</Label>
+          <Label htmlFor="email">{c.email}</Label>
           <Input
             id="email"
             name="email"
             type="email"
             required
             autoComplete="email"
-            placeholder="name@example.com"
+            placeholder={c.emailPlaceholder}
           />
         </div>
         <div>
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{c.password}</Label>
             <Link
               href="/forgot-password"
               className="mb-1.5 text-xs font-semibold text-purple hover:underline"
             >
-              Forgotten it?
+              {t.forgotten}
             </Link>
           </div>
           <Input
@@ -94,7 +97,7 @@ function LoginForm() {
             type="password"
             required
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={t.passwordPlaceholder}
           />
         </div>
 
@@ -112,14 +115,14 @@ function LoginForm() {
           disabled={pending}
           className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-purple text-sm font-bold text-white transition-colors hover:bg-purple-600 disabled:opacity-60"
         >
-          {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Log in"}
+          {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : c.logIn}
         </button>
       </form>
 
       <p className="mt-5 text-center text-xs text-muted">
-        Need to report abuse? You can do that{" "}
+        {c.reportWithout}{" "}
         <Link href="/report" className="font-semibold text-purple-700">
-          without an account
+          {c.withoutAccount}
         </Link>
         .
       </p>

@@ -4,6 +4,9 @@ import { pageMeta } from "@/lib/seo";
 import { getPublishedResources, getPublishedNewsletters} from "@/lib/resources";
 import { resourceDate } from "@/lib/resource-types";
 import { hubFile } from "@/lib/file-url";
+import { getMessages, getServerLanguage } from "@/lib/i18n/server";
+import { libraryMessages } from "@/lib/i18n/messages/library";
+import { LOCALE } from "@/lib/i18n/locale";
 import { CoverImage } from "@/components/cover-image";
 
 export const metadata = pageMeta({
@@ -17,21 +20,22 @@ export const metadata = pageMeta({
 export const revalidate = 60;
 
 export default async function ResourcesPage() {
+  const [lang, { resources: m, kind }] = await Promise.all([getServerLanguage(), getMessages(libraryMessages)]);
   const [items, newsletters] = await Promise.all([getPublishedResources(), getPublishedNewsletters()]);
   const latest = newsletters[0];
 
   return (
     <PageShell
-      eyebrow="Resources"
-      title="Resources and downloads"
+      eyebrow={m.header.eyebrow}
+      title={m.header.title}
       accent="purple"
-      intro="Our reports, research, policy briefs, and guides, free to read and share. Everything here is produced by the Hub and our partners."
+      intro={m.header.intro}
     >
       {items.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-10 text-center">
           <FileText className="w-8 h-8 mx-auto text-purple" />
-          <p className="mt-3 font-bold text-ink">Nothing published just yet</p>
-          <p className="text-sm text-muted mt-1">New reports and guides will appear here as we publish them.</p>
+          <p className="mt-3 font-bold text-ink">{m.emptyTitle}</p>
+          <p className="text-sm text-muted mt-1">{m.emptyText}</p>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -56,12 +60,12 @@ export default async function ResourcesPage() {
                 )}
               </div>
               <div className="p-4 flex flex-col flex-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-cyan-700">{r.kind}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-cyan-700">{kind[r.kind] ?? r.kind}</span>
                 <h2 className="mt-1 font-bold text-ink text-sm leading-snug">{r.title}</h2>
                 {r.description && <p className="mt-1.5 text-xs text-muted line-clamp-3">{r.description}</p>}
-                {resourceDate(r) && <p className="mt-1.5 text-xs text-muted">{resourceDate(r)}</p>}
+                {resourceDate(r, LOCALE[lang]) && <p className="mt-1.5 text-xs text-muted">{resourceDate(r, LOCALE[lang])}</p>}
                 <span className="mt-auto pt-3 inline-flex items-center gap-1.5 text-xs font-bold text-purple">
-                  <Download className="w-3.5 h-3.5" /> Download PDF
+                  <Download className="w-3.5 h-3.5" /> {m.downloadPdf}
                 </span>
               </div>
             </a>
@@ -80,11 +84,11 @@ export default async function ResourcesPage() {
             )}
           </div>
           <div className="p-8 flex flex-col justify-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-magenta">Newsletter</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-magenta">{m.newsletter}</p>
             <h2 className="mt-2 text-2xl font-black text-ink">{latest.title}</h2>
             <p className="mt-1 text-muted">
               {latest.description ||
-                "Read the latest edition for stories and updates from across the movement."}
+                m.latestFallback}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
@@ -93,11 +97,11 @@ export default async function ResourcesPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-purple text-white px-5 py-3 text-sm font-bold hover:bg-purple-600"
               >
-                <Download className="w-4 h-4" /> Read the newsletter
+                <Download className="w-4 h-4" /> {m.readNewsletter}
               </a>
               {newsletters.length > 1 && (
                 <a href="/newsletter" className="text-sm font-bold text-purple">
-                  All editions →
+                  {m.allEditions}
                 </a>
               )}
             </div>

@@ -12,6 +12,8 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
   const digest = typeof err === "object" && err !== null && "digest" in err ? String((err as { digest: unknown }).digest) : undefined;
   // Next signals redirects and "not found" by throwing; those are not failures.
   if (digest && /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING)/.test(digest)) return;
+  // The visitor left (closed the tab, navigated away) before the response finished. Nothing broke.
+  if (/destination stream closed early|aborted|ECONNRESET|socket hang up/i.test(message)) return;
   try {
     const { recordEvent, shortHash } = await import("@/lib/monitoring/events");
     const where = context.routePath || request.path.replace(/\?.*$/, "");

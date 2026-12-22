@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/current-user";
+import { requireReportingAdmin } from "@/lib/reporting-access";
 
 /**
  * Deleting things.
@@ -87,14 +88,23 @@ export async function deleteOwnContent(kind: ContentKind, id: string, reason?: s
 
 // ── Hub admin ──────────────────────────────────────────────────────────────
 
-async function requireHub() {
+/**
+ * Who may take something down, restore it or remove it for good. Community content: a Hub
+ * super administrator. Reports: any reporting administrator too, which is who the reporting
+ * console offers these buttons to and what delete_own_content() / restore_content() allow.
+ */
+async function requireHub(kind?: ContentKind): Promise<{ id: string } | null> {
+  if (kind === "report") {
+    const id = await requireReportingAdmin();
+    return id ? { id } : null;
+  }
   const user = await getCurrentUser();
   return user?.profile?.is_hub_admin ? user : null;
 }
 
 /** The Hub takes something down. */
 export async function adminSoftDelete(kind: ContentKind, id: string, reason?: string): Promise<ActionResult> {
-  const hub = await requireHub();
+  const hub = await requireHub(kind);
   if (!hub) return { error: "Only the Hub can do that." };
 
   const supabase = await createClient();
@@ -111,7 +121,7 @@ export async function adminSoftDelete(kind: ContentKind, id: string, reason?: st
 }
 
 export async function adminRestore(kind: ContentKind, id: string): Promise<ActionResult> {
-  const hub = await requireHub();
+  const hub = await requireHub(kind);
   if (!hub) return { error: "Only the Hub can do that." };
 
   const supabase = await createClient();
@@ -125,7 +135,7 @@ export async function adminRestore(kind: ContentKind, id: string): Promise<Actio
 
 /** Permanent removal. No undo. */
 export async function adminPurge(kind: ContentKind, id: string): Promise<ActionResult> {
-  const hub = await requireHub();
+  const hub = await requireHub(kind);
   if (!hub) return { error: "Only the Hub can do that." };
 
   const table =
@@ -145,7 +155,7 @@ export async function adminPurge(kind: ContentKind, id: string): Promise<ActionR
 // reason, because the reporter loses sight of the case.
 
 export async function adminDeleteReport(id: string, reason?: string): Promise<ActionResult> {
-  const hub = await requireHub();
+  const hub = await requireHub("report");
   if (!hub) return { error: "Only the Hub can delete a report." };
 
   const res = await adminSoftDelete("report", id, reason);
@@ -162,7 +172,7 @@ export async function adminDeleteReport(id: string, reason?: string): Promise<Ac
 }
 
 export async function adminRestoreReport(id: string): Promise<ActionResult> {
-  const hub = await requireHub();
+  const hub = await requireHub("report");
   if (!hub) return { error: "Only the Hub can restore a report." };
 
   const res = await adminRestore("report", id);

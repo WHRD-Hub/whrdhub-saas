@@ -47,9 +47,18 @@ interface ReportRow {
   escalation_level: number | null;
 }
 
+/** The response team. `email` is null for anyone who turned report emails off (profiles.report_alert_emails). */
 async function staff(): Promise<{ id: string; email: string | null }[]> {
-  const { data } = await db().from("profiles").select("id, email").or("is_hub_admin.eq.true,user_type.eq.admin");
-  return (data ?? []) as { id: string; email: string | null }[];
+  const { data, error } = await db().from("profiles").select("id, email, report_alert_emails").or("is_hub_admin.eq.true,user_type.eq.admin");
+  // Before migration 028 the column does not exist: fall back to everyone, as before.
+  if (error) {
+    const { data: old } = await db().from("profiles").select("id, email").or("is_hub_admin.eq.true,user_type.eq.admin");
+    return (old ?? []) as { id: string; email: string | null }[];
+  }
+  return ((data ?? []) as { id: string; email: string | null; report_alert_emails: boolean | null }[]).map((p) => ({
+    id: p.id,
+    email: p.report_alert_emails === false ? null : p.email,
+  }));
 }
 
 const publicBase = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");

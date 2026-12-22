@@ -3,6 +3,8 @@ import { ListeningView } from "@/components/reporting/listening/listening-view";
 import type { InboxData, Keyword, Result } from "@/components/reporting/listening/types";
 import type { Source } from "@/lib/listening-sources";
 import { ensurePacks } from "@/lib/listening-packs";
+import { getReportingAccess } from "@/lib/reporting-access";
+import { redirect } from "next/navigation";
 import { suggestTags } from "@/lib/listening-tags";
 
 export const metadata = { title: "Online Listening - WHRD Hub" };
@@ -12,6 +14,8 @@ const STATUSES = ["new", "reviewing", "actioned", "dismissed"];
 const LIKELY = ["real_incident", "missing_person", "targeted_abuse"];
 
 export default async function ListeningPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  // Reporting administrators only (as the sidebar shows it); a responder is sent back to the console.
+  if (!(await getReportingAccess())?.canAdminister) redirect("/hub/reporting");
   // Access is enforced by app/hub/reporting/layout.tsx.
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status ?? "") ? (sp.status as string) : "new";

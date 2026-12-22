@@ -26,7 +26,7 @@ export function describeDevice(ua: string | null | undefined): DeviceLabel {
     : /\bOPR\/|\bOpera/.test(ua) ? "Opera"
     : /\bSamsungBrowser\//.test(ua) ? "Samsung Internet"
     : /\bFirefox\/|\bFxiOS\//.test(ua) ? "Firefox"
-    : /\bChrome\/|\bCriOS\//.test(ua) ? "Chrome"
+    : /Chrome\/|\bCriOS\//.test(ua) ? "Chrome"
     : /\bSafari\//.test(ua) ? "Safari"
     : "Browser";
 
@@ -51,6 +51,7 @@ export function describeDevice(ua: string | null | undefined): DeviceLabel {
 
 /** "Chrome on Android", or just the platform when the browser is a guess. */
 export function deviceName(ua: string | null | undefined): string {
+  if (!ua) return "Unrecognised device";
   const { browser, platform } = describeDevice(ua);
   if (browser === "Browser" && platform === "Unknown device") return "Unrecognised device";
   if (browser === "Browser") return platform;

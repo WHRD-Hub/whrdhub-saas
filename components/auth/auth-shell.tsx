@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useMessages } from "@/lib/i18n/messages";
+import { authMessages } from "@/lib/i18n/messages/auth";
+import { LangSwitcher } from "@/components/reporting/lang-switcher";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 const LOGO = "/main-logo.png";
@@ -20,8 +25,12 @@ export function AuthShell({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const m = useMessages(authMessages).shell;
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-2">
+    <div className="relative min-h-screen lg:grid lg:grid-cols-2">
+      <div className="absolute end-4 top-4 z-10">
+        <LangSwitcher />
+      </div>
       {/* Branded panel — desktop */}
       <div className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -32,23 +41,22 @@ export function AuthShell({
           <img src={LOGO} alt="WHRD Hub" className="h-9 w-auto" />
         </Link>
         <div className="relative max-w-md">
-          <h2 className="text-4xl font-black leading-tight">A home for women human rights defenders across Kenya &amp; Beyond</h2>
+          <h2 className="text-4xl font-black leading-tight">{m.headline}</h2>
           <p className="mt-4 text-white/85 text-lg leading-relaxed">
-            Join a community of defenders across Kenya. Share your work, publish your stories, and
-            grow through femtorship.
+            {m.intro}
           </p>
           <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/20 px-4 py-2 text-sm font-semibold">
-            <ShieldCheck className="w-4 h-4" /> One account for the Hub and the reporting platform
+            <ShieldCheck className="w-4 h-4" /> {m.oneAccount}
           </div>
         </div>
-        <p className="relative text-xs text-white/70">© {new Date().getFullYear()} Women Human Rights Defenders Hub (The Hub)</p>
+        <p className="relative text-xs text-white/70">{m.rights(new Date().getFullYear())}</p>
       </div>
 
       {/* Form panel */}
       <div className="flex items-center justify-center px-5 sm:px-8 py-10 bg-paper lg:bg-surface min-h-screen lg:min-h-0">
         <div className="w-full max-w-sm">
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink mb-8 lg:hidden">
-            <ArrowLeft className="w-4 h-4" /> Back to the Hub
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {m.back}
           </Link>
 
           {/* Mobile brand mark */}
